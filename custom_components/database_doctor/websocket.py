@@ -65,7 +65,11 @@ async def ws_fix_energy(hass: HomeAssistant, connection: websocket_api.ActiveCon
 async def ws_cleanup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (doctor := _doctor(hass)) is None:
         return _not_loaded(connection, msg)
-    connection.send_result(msg["id"], await doctor.async_cleanup(msg["deleted"], msg["trim"], msg["keep_days"], msg["backup"], msg["repack"], msg["keep_rule"]))
+    result = await doctor.async_cleanup(msg["deleted"], msg["trim"], msg["keep_days"], msg["backup"], msg["repack"], msg["keep_rule"])
+    if "error" in result:  # nothing was removed: said as an error, so the panel never shows "Cleaned up"
+        connection.send_error(msg["id"], result["error"], result["error"])
+        return
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/history"})
@@ -193,6 +197,10 @@ async def ws_add_to_energy(hass: HomeAssistant, connection: websocket_api.Active
 async def ws_backup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (doctor := _doctor(hass)) is None:
         return _not_loaded(connection, msg)
+    if not doctor.backup_has_database():
+        # A backup without the database can't bring removed history back: say so, and nothing is cleaned up
+        connection.send_error(msg["id"], "backup_without_database", "backup_without_database")
+        return
     connection.send_result(msg["id"], {"backup": await doctor.async_backup()})
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import time
 from datetime import timedelta
 from typing import Any
@@ -15,6 +16,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from . import analysis, energy, health, rates, usage
 from .const import CACHE_SECONDS, DOMAIN, KEEP_DAYS
@@ -311,10 +313,13 @@ class Doctor:
         }
 
     async def async_fix_validation(self, issue_ids: list[str]) -> dict[str, Any]:
-        stats, _costs = await energy.async_energy_statistics(self.hass)
+        # Never a statistic the Energy dashboard refers to (energy, cost, power, battery level); can't its settings be
+        # read, nothing is cleared
+        protected = await energy.async_protected_statistics(self.hass)
         issues = [
             i for i in await energy.async_validation(self.hass)
-            if i["id"] in set(issue_ids) and not (i["fix"] == "clear" and i["statistic_id"] in stats)
+            if i["id"] in set(issue_ids)
+            and not (i["fix"] == "clear" and (protected is None or i["statistic_id"] in protected))
         ]
         done = [i["id"] for i in issues if await energy.async_fix_validation(self.hass, i)]
         self._cache = None
@@ -434,12 +439,14 @@ class Doctor:
 
     # ---------- clean-up ----------
 
+    def backup_has_database(self) -> bool:
+        return _backup_has_database(self.hass)
+
     async def async_backup(self) -> bool:
         """Home Assistant's own backup, with the user's settings. Takes minutes on a big installation."""
         if not self.hass.services.has_service("backup", "create_automatic"):
             return False
-        await self.hass.services.async_call("backup", "create_automatic", {}, blocking=True)
-        return True
+        return await _made_backup(self.hass)
 
     async def async_cleanup(
         self, deleted: list[str], trim: list[str], keep_days: int, backup: bool = False, repack: bool = True,
@@ -449,9 +456,18 @@ class Doctor:
         hass = self.hass
         backed_up = False
         if backup and hass.services.has_service("backup", "create_automatic"):
-            # Home Assistant's own backup, with the user's backup settings (where and what to keep).
-            await hass.services.async_call("backup", "create_automatic", {}, blocking=True)
+            # Home Assistant's own backup, with the user's backup settings (where and what to keep) - only when those
+            # settings include the database: a backup without it can't bring removed history back.
+            if not _backup_has_database(hass):
+                return {"error": "backup_without_database"}
+            if not await _made_backup(hass):
+                return {"error": "no_backup"}  # the call returned, but no backup with the database was saved
             backed_up = True
+        elif backup:
+            return {"error": "no_backup"}  # a backup was asked for and can't be made: nothing is removed
+        # Checked again here, after the backup and right before anything is removed: what came back since the list was
+        # shown, what is used now, what the user marked "Never touch" - those are left alone.
+        deleted, trim, refused = await self._still_safe(deleted, trim)
         # Rows to go, so the panel can show how far the recorder has come (a big database takes an hour or more).
         rows_before = sum(self._all.get(e, {}).get("rows", 0) for e in deleted + trim)
         rows_after = sum(self._all.get(e, {}).get("per_day", 0) * keep_days for e in trim)
@@ -470,15 +486,32 @@ class Doctor:
         if deleted:
             # Long-term statistics of entities that are gone (only the recorder's own, never imported ones).
             gone = [s for s in deleted if ":" not in s]
-            # Never the statistics the Energy dashboard shows - years of a replaced meter's use stay.
-            energy_stats, _costs = await energy.async_energy_statistics(hass)
-            gone = [s for s in gone if s not in energy_stats]
+            # Never a statistic the Energy dashboard refers to (energy, cost, power, battery level) - years of a
+            # replaced meter's use stay. Can't its settings be read: no statistics are removed at all.
+            protected = await energy.async_protected_statistics(hass)
+            gone = [s for s in gone if protected is not None and s not in protected]
             if gone:
                 get_instance(hass).async_clear_statistics(gone)
         self.history.append(record)
         self._save()
         self._cache = None
-        return {"id": record["id"], "deleted": len(deleted), "trimmed": len(trim), "backup": backed_up}
+        return {"id": record["id"], "deleted": len(deleted), "trimmed": len(trim), "backup": backed_up, "refused": refused}
+
+    async def _still_safe(self, deleted: list[str], trim: list[str]) -> tuple[list[str], list[str], list[str]]:
+        """Of the entities to clean up, those still safe now: a gone one still gone and used nowhere, a busy one whose
+        history nothing reads; never one marked "Never touch". The rest is returned as refused."""
+        uses, _seen = await usage.async_uses(self.hass)
+        self._uses = uses
+        reg = er.async_get(self.hass)
+        protect = set(self.settings.get("protect") or [])
+        ok_del, ok_trim, refused = [], [], []
+        for e in deleted:
+            back = self.hass.states.get(e) is not None or reg.async_get(e) is not None
+            (refused if back or uses.get(e) or e in protect else ok_del).append(e)
+        for e in trim:
+            reads = any(u.get("history") for u in uses.get(e, []))
+            (refused if reads or e in protect else ok_trim).append(e)
+        return ok_del, ok_trim, refused
 
     async def _async_purge(self, record: dict[str, Any]) -> None:
         """Queue the recorder's own purge. It works in batches in the background; a restart stops it, so an
@@ -525,10 +558,21 @@ class Doctor:
         self._save()
 
     async def async_resume_cleanups(self) -> None:
-        """At start: queue unfinished clean-ups of the last day again."""
+        """At start: queue unfinished clean-ups of the last day again - each entity checked again first (one that
+        came back, or is used now, since the restart isn't purged)."""
         for record in self.history:
             if record["kind"] == "cleanup" and not record.get("finished") and time.time() - record["at"] < 86400:
-                await self._async_purge(record)
+                deleted, trim, refused = await self._still_safe(record["deleted"], record["trim"])
+                if refused:  # left out of this clean-up for good (its progress no longer waits for them either)
+                    record["refused"] = sorted(set(record.get("refused") or []) | set(refused))
+                    record["deleted"], record["trim"] = deleted, trim
+                    record.pop("rows_before", None)  # counted again from the rows its targets have now
+                    record.pop("rows_after", None)
+                    self._save()
+                # "Keep the last N days" counts from when the clean-up was started, not from now: the days since
+                # are added, so nothing newer than what was shown goes
+                since = max(0, math.ceil((time.time() - record["at"]) / 86400))
+                await self._async_purge({**record, "keep_days": record["keep_days"] + since})
 
     def _cleaning(self, entities: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
         """How far the newest unfinished clean-up has come, from the rows its entities still have."""
@@ -616,3 +660,39 @@ class Doctor:
         self._cache = None
         return True
 
+
+async def _made_backup(hass: HomeAssistant) -> bool:
+    """Home Assistant's own backup - and whether one with the database was really saved somewhere (the call can
+    return normally when the upload failed)."""
+    from homeassistant.components.backup.const import DATA_MANAGER
+
+    start = dt_util.utcnow() - timedelta(seconds=5)
+    await hass.services.async_call("backup", "create_automatic", {}, blocking=True)
+    try:
+        backups, _errors = await hass.data[DATA_MANAGER].async_get_backups()
+    except Exception:  # noqa: BLE001
+        return False
+    for b in backups.values():
+        try:
+            new = dt_util.parse_datetime(b.date) >= start
+        except (TypeError, ValueError):
+            new = False
+        if new and b.database_included and any(a for a in (b.agents or {})):
+            return True
+    return False
+
+
+def _backup_has_database(hass: HomeAssistant) -> bool:
+    """Do Home Assistant's own automatic backups include the database? Only the built-in SQLite file is in a backup:
+    MariaDB/PostgreSQL on another server never is. (Unknown: not taken for yes.)"""
+    try:
+        if not get_instance(hass).db_url.startswith(analysis.SQLITE):
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    try:
+        from homeassistant.components.backup.const import DATA_MANAGER
+
+        return bool(hass.data[DATA_MANAGER].config.data.create_backup.include_database)
+    except Exception:  # noqa: BLE001 - can't be read: not taken for yes (the clean-up can still run without a backup)
+        return False

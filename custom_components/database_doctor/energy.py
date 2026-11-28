@@ -71,6 +71,37 @@ async def async_energy_statistics(hass: HomeAssistant) -> tuple[dict[str, str], 
     return found, costs
 
 
+async def async_protected_statistics(hass: HomeAssistant) -> set[str] | None:
+    """Every statistic the Energy dashboard refers to - energy, costs, power (stat_rate), a battery's level … any
+    "stat_*" it names. None when the dashboard's settings can't be read: then nothing is removed (never an empty
+    list taken for "nothing to protect")."""
+    if "energy" not in hass.config.components:
+        return set()
+    try:
+        from homeassistant.components.energy.data import async_get_manager
+
+        data = (await async_get_manager(hass)).data or {}
+    except Exception:  # noqa: BLE001
+        return None
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(v, str) and k.startswith("stat_") and v:
+                    found.add(v)
+                    if hass.states.get(f"{v}_cost"):
+                        found.add(f"{v}_cost")
+                else:
+                    walk(v)
+        elif isinstance(node, list):
+            for x in node:
+                walk(x)
+
+    walk(data)
+    return found
+
+
 def _issues(statistic_id: str, rows: list[dict[str, Any]], unit: str | None) -> list[dict[str, Any]]:
     """Hours of one statistic that are almost surely wrong, with the fix that makes them normal."""
     changes = [r.get("change") for r in rows]

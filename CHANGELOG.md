@@ -2,6 +2,13 @@
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.15.0 – 2026-11-29
+
+- Checked again right before anything is removed: an entity that came back, is used now or was marked "Never touch" since the list was shown is left alone – and the app says how many
+- A clean-up that goes on after a restart checks each entity again, and keeps the days it promised (counted from when you started it, not from the restart)
+- Nothing the Energy dashboard refers to is removed – also its power and battery level statistics; when its settings can't be read, no statistics are removed at all
+- "Backup first" stops if your automatic backups leave out the database (such a backup can't bring history back), or if no backup could be made – nothing is cleaned up then
+
 ## 0.14.2 – 2026-11-22
 
 - No more warning in Home Assistant's log at start-up (the version was read from disk in the event loop)

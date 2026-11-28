@@ -3,6 +3,9 @@ import { defineSupport, defineUpdate, supportText } from "./support.js";
 import { defineSuggest } from "./suggest.js";
 
 const EN = {
+  backupNone: "No backup could be made, so nothing was cleaned up. Try again, or clean up without a backup.",
+  cleanRefused: "Cleaned up – {n} were left alone: they came back, are used now or are marked Never touch",
+  backupNoDb: "Your automatic backups don't include the database, so a backup now couldn't bring the history back. Turn on the database under Settings → System → Backups, or clean up without a backup.",
   score: "Health",
   grades: {"great": "Very good", "good": "Good", "fair": "Could be better", "poor": "Needs help"},
   scoreOf: "{n} of 100",
@@ -219,6 +222,9 @@ const EN = {
 };
 
 const DA = {
+  backupNone: "Der kunne ikke laves en backup, så der er ikke ryddet op. Prøv igen, eller ryd op uden backup.",
+  cleanRefused: "Ryddet op – {n} blev ladt være: de er kommet tilbage, bruges nu eller er markeret Rør aldrig",
+  backupNoDb: "Dine automatiske backups indeholder ikke databasen, så en backup nu kan ikke bringe historikken tilbage. Slå databasen til under Indstillinger → System → Sikkerhedskopier, eller ryd op uden backup.",
   score: "Sundhed",
   grades: {"great": "Rigtig god", "good": "God", "fair": "Kan blive bedre", "poor": "Trænger til hjælp"},
   scoreOf: "{n} af 100",
@@ -435,6 +441,9 @@ const DA = {
 };
 
 const DE = {
+  backupNone: "Es konnte kein Backup erstellt werden, daher wurde nichts aufgeräumt. Versuche es erneut oder räume ohne Backup auf.",
+  cleanRefused: "Aufgeräumt – {n} wurden ausgelassen: sie sind zurück, werden jetzt genutzt oder sind als Nie anfassen markiert",
+  backupNoDb: "Deine automatischen Backups enthalten die Datenbank nicht, ein Backup jetzt könnte den Verlauf nicht zurückholen. Schalte die Datenbank unter Einstellungen → System → Backups ein oder räume ohne Backup auf.",
   score: "Gesundheit",
   grades: {"great": "Sehr gut", "good": "Gut", "fair": "Geht besser", "poor": "Braucht Hilfe"},
   scoreOf: "{n} von 100",
@@ -598,6 +607,9 @@ const DE = {
 };
 
 const SV = {
+  backupNone: "Ingen säkerhetskopia kunde göras, så inget städades. Försök igen eller städa utan säkerhetskopia.",
+  cleanRefused: "Städat – {n} lämnades: de har kommit tillbaka, används nu eller är märkta Rör aldrig",
+  backupNoDb: "Dina automatiska säkerhetskopior innehåller inte databasen, så en säkerhetskopia nu kan inte få tillbaka historiken. Slå på databasen under Inställningar → System → Säkerhetskopior, eller städa utan säkerhetskopia.",
   score: "Hälsa",
   grades: {"great": "Mycket bra", "good": "Bra", "fair": "Kan bli bättre", "poor": "Behöver hjälp"},
   scoreOf: "{n} av 100",
@@ -761,6 +773,9 @@ const SV = {
 };
 
 const NL = {
+  backupNone: "Er kon geen back-up worden gemaakt, dus er is niets opgeruimd. Probeer opnieuw of ruim op zonder back-up.",
+  cleanRefused: "Opgeruimd – {n} zijn overgeslagen: ze zijn terug, worden nu gebruikt of zijn gemarkeerd als Nooit aanraken",
+  backupNoDb: "Je automatische back-ups bevatten de database niet, dus een back-up nu kan de geschiedenis niet terugbrengen. Zet de database aan onder Instellingen → Systeem → Back-ups, of ruim op zonder back-up.",
   score: "Gezondheid",
   grades: {"great": "Heel goed", "good": "Goed", "fair": "Kan beter", "poor": "Heeft hulp nodig"},
   scoreOf: "{n} van 100",
@@ -924,6 +939,9 @@ const NL = {
 };
 
 const FR = {
+  backupNone: "Aucune sauvegarde n'a pu être faite, donc rien n'a été nettoyé. Réessayez ou nettoyez sans sauvegarde.",
+  cleanRefused: "Nettoyé – {n} ont été laissés : ils sont revenus, sont utilisés maintenant ou marqués Ne jamais toucher",
+  backupNoDb: "Vos sauvegardes automatiques n'incluent pas la base de données : une sauvegarde maintenant ne pourrait pas restaurer l'historique. Activez la base de données sous Paramètres → Système → Sauvegardes, ou nettoyez sans sauvegarde.",
   score: "Santé",
   grades: {"great": "Très bien", "good": "Bien", "fair": "Pourrait être mieux", "poor": "A besoin d'aide"},
   scoreOf: "{n} sur 100",
@@ -1259,7 +1277,7 @@ class DatabaseDoctorPanel extends HTMLElement {
       if (rates) this.choice = { ...(rates.chosen || {}) };
       this.render();
     } catch (e) {
-      this.message = this.t("error", { e: e.message || e });
+      this.message = e.code === "backup_without_database" ? this.t("backupNoDb") : e.code === "no_backup" ? this.t("backupNone") : this.t("error", { e: e.message || e });
       this.view = "tabs";
       this.render();
     }
@@ -1949,12 +1967,13 @@ class DatabaseDoctorPanel extends HTMLElement {
         if (backup) {
           this.workingText = [this.t("backupWorking"), this.t("backupHint")];
           this.render();
-          await this.ws("backup");
+          const b = await this.ws("backup");
+          if (!b?.backup) throw Object.assign(new Error(this.t("backupNoDb")), { code: "no_backup" });
         }
         this.workingText = [this.t("cleaning"), ""];
         this.render();
         return this.ws("cleanup", { deleted: s.deleted, trim: s.trim, keep_days: s.keep_days, backup: false, repack: this.repack, keep_rule: this.keepRule });
-      }, this.t("cleanDone"), this.t("cleanDoneText"));
+      }, (r) => (r?.refused?.length ? this.t("cleanRefused", { n: r.refused.length }) : this.t("cleanDone")), this.t("cleanDoneText"));
     } else if (a === "fixPicked") {
       const ids = [...this.picked];
       this.run(async () => ({ ...(await this.ws("fix_energy", { issues: ids })), undoable: true }), (r) => this.t("fixedN", { n: r.fixed }));

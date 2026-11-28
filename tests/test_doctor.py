@@ -349,3 +349,44 @@ def test_remote_database_free_space_unknown():
     assert _local("mysql://u:p@core-mariadb/homeassistant")
     assert _local("postgresql://u:p@77b2833f-timescaledb/homeassistant")
     assert not _local("postgresql://u:p@192.168.1.5:5432/homeassistant")
+
+
+async def test_checked_again_right_before_anything_is_removed(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    """What the list showed can be old: one that came back, or is marked Never touch since, is left alone."""
+    hass.states.async_set("sensor.came_back", "1")
+    doctor.settings["protect"] = ["sensor.kept"]
+    result = await doctor.async_cleanup(["sensor.came_back", "sensor.kept", "sensor.really_gone"], ["sensor.kept"], 7)
+    assert result["deleted"] == 1 and sorted(result["refused"]) == ["sensor.came_back", "sensor.kept", "sensor.kept"]
+    record = doctor.history[-1]
+    assert record["deleted"] == ["sensor.really_gone"] and record["trim"] == []
+
+
+async def test_a_backup_that_cant_be_made_removes_nothing(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    result = await doctor.async_cleanup(["sensor.really_gone"], [], 0, backup=True)
+    assert result == {"error": "no_backup"}
+
+
+async def test_resumed_after_a_restart_keeps_the_days_since(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    import time as _t
+
+    doctor.history.append({"id": "x", "at": _t.time() - 2.5 * 86400 + 86400 * 1.6, "kind": "cleanup", "deleted": [],
+                           "trim": ["sensor.busy"], "keep_days": 7, "undone": False})
+    seen = []
+
+    async def purge(record):
+        seen.append(record)
+
+    with patch.object(doctor, "_async_purge", purge):
+        await doctor.async_resume_cleanups()
+    assert seen and seen[0]["keep_days"] == 8 and seen[0]["trim"] == ["sensor.busy"]
+
+
+async def test_every_statistic_the_energy_dashboard_names_is_protected(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    assert await async_setup_component(hass, "energy", {})
+    from homeassistant.components.energy.data import async_get_manager
+
+    manager = await async_get_manager(hass)
+    await manager.async_update({"energy_sources": [{"type": "battery", "stat_energy_from": "sensor.b_out",
+                                                    "stat_energy_to": "sensor.b_in", "stat_rate": "sensor.b_power"}]})
+    got = await energy.async_protected_statistics(hass)
+    assert {"sensor.b_out", "sensor.b_in", "sensor.b_power"} <= got
