@@ -1,5 +1,7 @@
 # Database Doctor
 
+<a href="https://ko-fi.com/clahen86"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=6" height="44" alt="Buy me a coffee at ko-fi.com"></a>
+
 [![Validate](https://github.com/Clahen86/ha-database-doctor/actions/workflows/validate.yml/badge.svg)](https://github.com/Clahen86/ha-database-doctor/actions/workflows/validate.yml)
 
 **Keeps your Home Assistant database small and correct: see what fills it – every entity, not just energy – clean up safely, and keep it from growing back. Plus wrong numbers in the energy dashboard fixed with one tap.**
@@ -121,6 +123,3 @@ Profiler for hele huset eller niveau pr. gruppe og pr. enhed via Zigbee2MQTTs eg
 
 Tryk på **🛟 Hjælp** øverst i panelet for at skrive, hvad der er galt, og vedhæfte op til 3 billeder. Det går privat til udvikleren med en kort diagnose (ingen navne, adresser eller koder) – kun når du trykker *Send*. Når udvikleren svarer – også på en fejl, appen har sendt – står svaret under 🛟 Hjælp, og du får en besked i Home Assistant. Du kan skrive tilbage derfra. Fejl i appen sendes anonymt, så de kan blive rettet; slå det fra under 🛟 Hjælp. Med det sendes én gang om dagen også, hvordan den er sat op – databasetypen, størrelsen i grove trin, hvor længe historikken gemmes, og hvilke integrationer der skriver mest – uden navne eller entity-id'er; de fulde entity-navne kun hvis du slår *Del min opsætning* til under 🛟 Hjælp.
 
----
-
-☕ If it makes your home better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/clahen86). Thank you!
