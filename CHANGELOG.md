@@ -6,6 +6,10 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.15.1 – 2026-12-12
+
+- Growth and "disk full in" are counted only from the last clean-up. A reading taken while the database was being repacked could say 14 GB for a 2.6 GB database, and the card then showed 20 GB a day. Readings during a clean-up are skipped, a one-off jump is ignored, and a wrong reading already saved is left out
+
 ## 0.15.0 – 2026-11-29
 
 - Checked again right before anything is removed: an entity that came back, is used now or was marked "Never touch" since the list was shown is left alone – and the app says how many
