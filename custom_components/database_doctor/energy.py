@@ -102,6 +102,9 @@ async def async_protected_statistics(hass: HomeAssistant) -> set[str] | None:
     return found
 
 
+RECURS = 3  # this many other hours of about the same size: real use, not a wrong number
+
+
 def _issues(statistic_id: str, rows: list[dict[str, Any]], unit: str | None) -> list[dict[str, Any]]:
     """Hours of one statistic that are almost surely wrong, with the fix that makes them normal."""
     changes = [r.get("change") for r in rows]
@@ -141,7 +144,10 @@ def _issues(statistic_id: str, rows: list[dict[str, Any]], unit: str | None) -> 
             }
         elif change < -0.001:
             issue |= {"kind": "negative", "adjust": round(expected - change, 6)}
-        elif change > max(high * SPIKE_FACTOR, MIN_SPIKE) and change > expected * SPIKE_FACTOR:
+        elif (change > max(high * SPIKE_FACTOR, MIN_SPIKE) and change > expected * SPIKE_FACTOR
+              and sum(1 for c in normal if change / 2 <= c <= change * 2) - 1 < RECURS):
+            # Not when hours like it come back again and again (#5): a washing machine idle for days, then 1-1.6 kWh
+            # in an hour, is how it is used. A wrong number is a one-off.
             # adjust_statistics adds this to the hour's sum and to every sum after it.
             issue |= {"kind": "spike", "adjust": round(expected - change, 6)}
         else:

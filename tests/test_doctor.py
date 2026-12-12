@@ -409,3 +409,21 @@ async def test_every_statistic_the_energy_dashboard_names_is_protected(recorder_
                                                     "stat_energy_to": "sensor.b_in", "stat_rate": "sensor.b_power"}]})
     got = await energy.async_protected_statistics(hass)
     assert {"sensor.b_out", "sensor.b_in", "sensor.b_power"} <= got
+
+
+def test_appliance_runs_are_not_spikes() -> None:
+    """#5: a washing machine idle for days, then 1.0-1.6 kWh in an hour now and then - real use, not wrong numbers.
+    A one-off jump of a meter's whole total is still found."""
+    from custom_components.database_doctor.energy import _issues
+
+    rows, total = [], 0.0
+    for h in range(24 * 30):
+        change = 0.001
+        if h % 70 == 10:
+            change = 1.0 + (h % 7) / 10  # a wash: 1.0-1.6 kWh
+        total += change
+        rows.append({"start": 1_700_000_000 + h * 3600, "change": change, "sum": total, "state": total})
+    assert not [i for i in _issues("sensor.washing_machine_energy", rows, "kWh") if i["kind"] == "spike"]
+    rows[400]["change"] = 250.0  # the meter's whole total, once
+    spikes = [i for i in _issues("sensor.washing_machine_energy", rows, "kWh") if i["kind"] == "spike"]
+    assert [i["start"] for i in spikes] == [rows[400]["start"]]
