@@ -190,21 +190,46 @@ class Doctor:
             notification_id=f"{DOMAIN}_energy",
         )
 
+    def _cleaning(self, now: float) -> bool:
+        """A clean-up or its repack under way: the file is in flux then (a repack writes a whole new copy beside it)."""
+        return any(r.get("kind") == "cleanup" and not r.get("undone") and (
+            not r.get("finished") or (r.get("repack_started") and not r.get("repacked") and now - r["repack_started"] < 7200))
+            for r in self.history)
+
+    def _last_cleanup(self) -> float | None:
+        return max((r["at"] for r in self.history if r.get("kind") == "cleanup" and not r.get("undone") and r.get("at")),
+                   default=None)
+
     async def _async_note_size(self, _now: Any = None) -> None:
         size = await get_instance(self.hass).async_add_executor_job(analysis.db_size, self.hass)
+        now = time.time()
+        if size and self._cleaning(now):
+            return  # #185: read mid-repack it said 14.1 GB for a 2.6 GB database - and the growth line believed it
+        if size and len(self.samples) >= 3 and size > 2 * sorted(s[1] for s in self.samples[-6:])[len(self.samples[-6:]) // 2]:
+            return  # twice the usual size from one hour to the next: a passing reading, not growth
         if size:
-            now = time.time()
             self.sizes[time.strftime("%Y-%m-%d")] = size
             self.sizes = dict(sorted(self.sizes.items())[-60:])
             self.samples = [s for s in self.samples if s[0] > now - 7 * 86400] + [[now, size]]
             self._save()
 
     def growth(self) -> float | None:
-        """Bytes a day over the last week; the first days from the hourly samples (provisional)."""
+        """Bytes a day over the last week; the first days from the hourly samples (provisional). Only since the last
+        clean-up: the drop it made isn't growth, and what was measured before it says nothing about the database now."""
+        since = self._last_cleanup()
         days = sorted(self.sizes.items())
+        samples = self.samples
+        if since is not None:
+            cut = time.strftime("%Y-%m-%d", time.localtime(since))
+            days = [d for d in days if d[0] > cut]
+            samples = [x for x in samples if x[0] > since]
+        if samples:
+            # A reading taken mid-repack before this was fixed (#185): far above the rest - left out.
+            mid = sorted(x[1] for x in samples)[len(samples) // 2]
+            samples = [x for x in samples if x[1] <= 2 * mid]
         if len(days) < 2:
-            if len(self.samples) >= 2 and (span := self.samples[-1][0] - self.samples[0][0]) >= 3600:
-                return (self.samples[-1][1] - self.samples[0][1]) / (span / 86400)
+            if len(samples) >= 2 and (span := samples[-1][0] - samples[0][0]) >= 3600:
+                return (samples[-1][1] - samples[0][1]) / (span / 86400)
             return None
         (first_day, first), (last_day, last) = days[max(0, len(days) - 8)], days[-1]
         span = (time.mktime(time.strptime(last_day, "%Y-%m-%d")) - time.mktime(time.strptime(first_day, "%Y-%m-%d")))

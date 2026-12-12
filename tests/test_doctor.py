@@ -250,6 +250,25 @@ async def test_growth_starts_from_hourly_samples(recorder_mock, hass: HomeAssist
     assert doctor.growth() == pytest.approx(50_000_000)
 
 
+async def test_growth_ignores_the_cleanup_and_a_reading_mid_repack(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    """#185: 4.5 GB cleaned to 2.6 GB, one reading of 14.1 GB during the repack - the growth must not say 20 GB a day."""
+    import time as _t
+
+    at = _t.time() - 10 * 3600
+    doctor.history = [{"id": "c", "kind": "cleanup", "at": at, "undone": False, "finished": True, "repacked": True}]
+    day = _t.strftime("%Y-%m-%d", _t.localtime(at - 86400))
+    doctor.sizes = {day: 4_500_000_000}
+    doctor.samples = [[at - 3600, 4_500_000_000], [at + 1800, 14_100_000_000], [at + 3 * 3600, 2_600_000_000],
+                      [at + 6 * 3600, 2_602_000_000], [at + 9 * 3600, 2_604_000_000]]
+    growth = doctor.growth()
+    assert growth is not None and 0 <= growth < 50_000_000
+    # A new reading mid-repack isn't kept at all
+    doctor.history[0].update(repacked=False, repack_started=_t.time() - 60)
+    n = len(doctor.samples)
+    await doctor._async_note_size()
+    assert len(doctor.samples) == n
+
+
 async def test_opens_at_once_with_the_last_picture(recorder_mock, hass: HomeAssistant, doctor) -> None:
     """An older picture comes back at once (marked stale) and survives a restart through the store."""
     first = await doctor.async_overview(fresh=True)
