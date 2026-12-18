@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.15.3 – 2026-12-18
+- Bugfix
+
 ## 0.15.2 – 2026-12-12
 
 - Wrong numbers in Energy: an appliance that is idle and then uses 1–2 kWh in an hour now and then (a washing machine, a dishwasher) is no longer flagged. An hour counts as wrong only when it's a one-off – real errors, like a meter jumping by its whole total, are still found
