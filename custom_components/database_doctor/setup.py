@@ -52,3 +52,30 @@ def setup_info(doctor: Any) -> dict[str, Any]:
                      "weekly_report": bool(st.get("weekly_report")), "retention": bool(st.get("retention")),
                      "levels": bool(doctor.levels)},
     }
+
+
+def report_info(doctor: Any) -> dict[str, Any]:
+    """Sent with a question from the app: the same as setup_info, plus what Database Doctor has done the last weeks
+    (kinds and numbers, never names) - so "where did my history go?" can be answered."""
+    import time
+
+    try:
+        info = setup_info(doctor)
+    except Exception:  # noqa: BLE001
+        info = {}
+    now = time.time()
+    done = []
+    for r in doctor.history[-20:]:
+        item = {"kind": r.get("kind"), "days_ago": round((now - r.get("at", now)) / 86400, 1), "undone": r.get("undone")}
+        for k in ("deleted", "trim", "issues", "added", "entities"):
+            if isinstance(r.get(k), list):
+                item[k] = len(r[k])
+        for k in ("keep_days", "fixed", "fixes", "types"):
+            if r.get(k) is not None:
+                item[k] = r[k]
+        done.append(item)
+    st = doctor.settings
+    info["done"] = done
+    info["retention"] = {g: d for g, d in (st.get("retention") or {}).items() if d}
+    info["keep_days_rules"] = sorted({int(d) for d in (st.get("keep") or {}).values() if d})
+    return info

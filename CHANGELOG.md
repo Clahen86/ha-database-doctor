@@ -6,6 +6,10 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.17.1 – 2026-12-19
+- "Get help" reports now include the Home Assistant version and what Database Doctor has done the last weeks (kinds and numbers only, never names), so questions can be answered
+- Fixing a statistics warning is now shown under recent actions
+
 ## 0.17.0 – 2026-12-19
 - Recommendations: how many days to keep a busy sensor from what your graphs show, a forgotten "Never touch", and fewer days for everything when nothing reads that far back (the YAML line to copy)
 - Programs that may read the history from outside Home Assistant (a long-lived token in use, Grafana) are named before you clean up

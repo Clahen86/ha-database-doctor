@@ -408,7 +408,13 @@ class Doctor:
             if i["id"] in set(issue_ids)
             and not (i["fix"] == "clear" and (protected is None or i["statistic_id"] in protected))
         ]
-        done = [i["id"] for i in issues if await energy.async_fix_validation(self.hass, i)]
+        done = [i for i in issues if await energy.async_fix_validation(self.hass, i)]
+        if done:
+            # Remembered (without names) so a later question "where did my history go?" can be answered.
+            self.history.append({"id": uuid4().hex, "at": time.time(), "kind": "stats", "fixed": len(done),
+                                 "fixes": {f: sum(1 for i in done if i["fix"] == f) for f in {i["fix"] for i in done}},
+                                 "types": sorted({i["type"] for i in done}), "undone": False})
+            self._save()
         self._cache = None
         return {"fixed": len(done)}
 
@@ -731,7 +737,7 @@ class Doctor:
 
     async def async_undo(self, record_id: str) -> bool:
         record = next((r for r in self.history if r["id"] == record_id and not r["undone"]), None)
-        if record is None or record["kind"] == "cleanup":
+        if record is None or record["kind"] in ("cleanup", "stats"):
             return False  # a clean-up removed data; only a backup brings it back
         if record["kind"] == "rates":
             await rates.async_undo(self.hass, record["done"])

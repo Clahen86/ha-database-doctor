@@ -214,7 +214,7 @@ const EN = {
   recClean: "History removed for {n} entities",
   recSaved: "the database is {n} smaller since",
   recRates: "Save less often: {n} changes",
-  recDevices: "{n} meters added to Energy",
+  recDevices: "{n} meters added to Energy", recStats: "Statistics warnings fixed: {n}",
   undo: "Undo", undone: "Undone",
   back: "Back", home: "Done",
   error: "Something went wrong: {e}",
@@ -433,7 +433,7 @@ const DA = {
   recClean: "Historik fjernet for {n} entiteter",
   recSaved: "databasen er {n} mindre siden",
   recRates: "Gem sjældnere: {n} ændringer",
-  recDevices: "{n} målere tilføjet til Energi",
+  recDevices: "{n} målere tilføjet til Energi", recStats: "Statistik-advarsler rettet: {n}",
   undo: "Fortryd", undone: "Fortrudt",
   back: "Tilbage", home: "Færdig",
   error: "Noget gik galt: {e}",
@@ -602,7 +602,7 @@ const DE = {
   cleanWarn: "Entfernte Daten lassen sich nicht wiederherstellen.", backupFirst: "Vorher ein Backup machen (Home Assistants eigenes)",
   makeBackup: "Backup machen", cleanDo: "Aufräumen · {n} sparen", cleanDone: "Aufgeräumt",
   recent: "Zuletzt", recEnergy: "{n} Stunden in Energie korrigiert", recClean: "Verlauf für {n} Entitäten entfernt",
-  recSaved: "die Datenbank ist seitdem {n} kleiner", recRates: "Seltener speichern: {n} Änderungen", recDevices: "{n} Zähler zu Energie hinzugefügt",
+  recSaved: "die Datenbank ist seitdem {n} kleiner", recRates: "Seltener speichern: {n} Änderungen", recDevices: "{n} Zähler zu Energie hinzugefügt", recStats: "Statistik-Warnungen behoben: {n}",
   undo: "Rückgängig", undone: "Rückgängig gemacht", back: "Zurück", home: "Fertig", error: "Etwas ging schief: {e}", saved: "Gespeichert",
 };
 
@@ -768,7 +768,7 @@ const SV = {
   cleanWarn: "Borttagen data kan inte ångras.", backupFirst: "Gör en säkerhetskopia först (Home Assistants egen)",
   makeBackup: "Gör en säkerhetskopia", cleanDo: "Städa · spara {n}", cleanDone: "Städat",
   recent: "Senaste", recEnergy: "{n} timmar rättade i Energi", recClean: "Historik borttagen för {n} entiteter",
-  recSaved: "databasen är {n} mindre sedan dess", recRates: "Spara mer sällan: {n} ändringar", recDevices: "{n} mätare tillagda i Energi",
+  recSaved: "databasen är {n} mindre sedan dess", recRates: "Spara mer sällan: {n} ändringar", recDevices: "{n} mätare tillagda i Energi", recStats: "Statistikvarningar åtgärdade: {n}",
   undo: "Ångra", undone: "Ångrat", back: "Tillbaka", home: "Klar", error: "Något gick fel: {e}", saved: "Sparat",
 };
 
@@ -934,7 +934,7 @@ const NL = {
   cleanWarn: "Verwijderde data kan niet worden teruggezet.", backupFirst: "Eerst een back-up maken (Home Assistants eigen back-up)",
   makeBackup: "Back-up maken", cleanDo: "Opruimen · bespaar {n}", cleanDone: "Opgeruimd",
   recent: "Recent", recEnergy: "{n} uur hersteld in Energie", recClean: "Geschiedenis verwijderd voor {n} entiteiten",
-  recSaved: "de database is sindsdien {n} kleiner", recRates: "Minder vaak opslaan: {n} wijzigingen", recDevices: "{n} meters toegevoegd aan Energie",
+  recSaved: "de database is sindsdien {n} kleiner", recRates: "Minder vaak opslaan: {n} wijzigingen", recDevices: "{n} meters toegevoegd aan Energie", recStats: "Statistiekwaarschuwingen opgelost: {n}",
   undo: "Ongedaan maken", undone: "Ongedaan gemaakt", back: "Terug", home: "Klaar", error: "Er ging iets mis: {e}", saved: "Opgeslagen",
 };
 
@@ -1150,7 +1150,7 @@ const FR = {
   recClean: "Historique supprimé pour {n} entités",
   recSaved: "la base de données est plus petite de {n} depuis",
   recRates: "Enregistrer moins souvent : {n} changements",
-  recDevices: "{n} compteurs ajoutés à Énergie",
+  recDevices: "{n} compteurs ajoutés à Énergie", recStats: "Avertissements de statistiques corrigés : {n}",
   undo: "Annuler", undone: "Annulé",
   back: "Retour", home: "Terminé",
   error: "Une erreur s'est produite : {e}",
@@ -1718,6 +1718,7 @@ class DatabaseDoctorPanel extends HTMLElement {
       energy: () => this.t("recEnergy", { n: r.issues.length }),
       rates: () => this.t("recRates", { n: r.done.throttles.length + r.done.disabled.length + r.done.enabled.length }),
       energy_devices: () => this.t("recDevices", { n: r.added.length }),
+      stats: () => this.t("recStats", { n: r.fixed }),
       filter: () => this.t("recFilter", { n: r.entities.length }),
       cleanup: () => this.t("recClean", { n: r.deleted.length + r.trim.length }),
     }[r.kind] || (() => r.kind))();
@@ -1731,7 +1732,7 @@ class DatabaseDoctorPanel extends HTMLElement {
       else if (r.saved) bits.push(this.t("recSmaller", { n: this.bytes(r.saved) }));
       return bits.length ? ` · ${esc(bits.join(" · "))}` : "";
     };
-    const action = (r) => r.kind !== "cleanup"
+    const action = (r) => r.kind !== "cleanup" && r.kind !== "stats"
       ? (r.undone ? `<span class="muted small">${this.t("undone")}</span>` : `<button class="soft" data-act="undo" data-id="${r.id}">${this.t("undo")}</button>`)
       : r.finished && !r.repacking && !r.saved && (!r.repack_skipped || r.repack_skipped === "engine") ? `<button class="soft" data-act="repackNow" data-id="${r.id}">${this.t("repackNow")}</button>` : "";
     const row = (r) => `<div class="irow"><div class="grow"><div class="name">${esc(label(r))}</div>
