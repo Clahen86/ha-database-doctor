@@ -15,7 +15,8 @@ from .doctor import Doctor
 
 @callback
 def async_setup(hass: HomeAssistant) -> None:
-    for command in (ws_overview, ws_fix_energy, ws_cleanup, ws_history, ws_undo, ws_rates, ws_set_rates, ws_explain, ws_settings, ws_energy_extra, ws_fix_validation, ws_add_to_energy, ws_set_settings, ws_backup, ws_stop_saving, ws_repack):
+    for command in (ws_overview, ws_fix_energy, ws_cleanup, ws_history, ws_undo, ws_rates, ws_set_rates, ws_explain, ws_settings, ws_energy_extra, ws_fix_validation, ws_add_to_energy, ws_set_settings, ws_backup, ws_stop_saving, ws_repack,
+                    ws_rescue_sources, ws_rescue_scan, ws_rescue_bring, ws_rescue_status, ws_purge_now, ws_move_info):
         websocket_api.async_register_command(hass, command)
 
 
@@ -228,3 +229,78 @@ async def ws_repack(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     record.pop("repack_skipped", None)
     await doctor._async_repack(record, manual=True)
     connection.send_result(msg["id"], {"repacking": record.get("repacked") is False, "skipped": record.get("repack_skipped")})
+
+
+# ---------- bring history back, a stuck clean-up, moving the database (rescue.py) ----------
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/rescue_sources"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rescue_sources(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (doctor := _doctor(hass)) is None:
+        return _not_loaded(connection, msg)
+    connection.send_result(msg["id"], {"sources": await doctor.rescue.async_sources(), "status": doctor.rescue.status})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/rescue_scan", vol.Required("source"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rescue_scan(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (doctor := _doctor(hass)) is None:
+        return _not_loaded(connection, msg)
+    try:
+        connection.send_result(msg["id"], await doctor.rescue.async_scan(msg["source"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+    except Exception as err:  # noqa: BLE001 - e.g. a database server that can't be reached
+        connection.send_error(msg["id"], "unreadable", str(err)[:200])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/rescue_bring", vol.Required("source"): str,
+                                  vol.Optional("ids"): [str], vol.Optional("backup", default=True): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rescue_bring(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Brought in in the background (it can take minutes): rescue_status says how far."""
+    if (doctor := _doctor(hass)) is None:
+        return _not_loaded(connection, msg)
+    if doctor.rescue.status.get("state") == "running":
+        return connection.send_error(msg["id"], "busy", "Already running")
+    if msg["backup"] and not await doctor.async_backup():
+        return connection.send_error(msg["id"], "no_backup", "No backup could be made")
+    doctor.rescue.status = {"state": "running", "done": 0, "total": 0, "hours": 0, "failed": 0}
+    hass.async_create_background_task(doctor.rescue.async_bring(msg["source"], msg.get("ids")), f"{DOMAIN} rescue")
+    connection.send_result(msg["id"], {"started": True})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/rescue_status"})
+@websocket_api.require_admin
+@callback
+def ws_rescue_status(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    doctor = _doctor(hass)
+    connection.send_result(msg["id"], doctor.rescue.status if doctor else {"state": "idle"})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/purge_now"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_purge_now(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The recorder's own clean-up started again by hand, with its own setting (a clean-up that didn't finish)."""
+    from homeassistant.components.recorder import get_instance
+
+    keep = get_instance(hass).keep_days
+    await hass.services.async_call("recorder", "purge", {"keep_days": keep, "repack": False}, blocking=False)
+    connection.send_result(msg["id"], {"keep_days": keep})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/move_info"})
+@websocket_api.require_admin
+@callback
+def ws_move_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Where the database is now - the guide for moving it says what to do from there."""
+    from homeassistant.components.recorder import get_instance
+
+    url = get_instance(hass).db_url
+    engine = "sqlite" if url.startswith("sqlite") else "mariadb" if url.startswith("mysql") else "postgresql" if url.startswith("postgres") else "other"
+    mariadb = any(s.entity_id.startswith("update.mariadb") for s in hass.states.async_all("update"))
+    connection.send_result(msg["id"], {"engine": engine, "mariadb_addon": mariadb})

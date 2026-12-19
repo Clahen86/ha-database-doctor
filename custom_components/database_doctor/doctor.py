@@ -53,6 +53,9 @@ class Doctor:
         self._cache: tuple[float, dict[str, Any]] | None = None
         self._lock = asyncio.Lock()
         self._unsubs: list[CALLBACK_TYPE] = []
+        from .rescue import Rescue
+
+        self.rescue = Rescue(hass)  # history brought back from another database (rescue.py)
 
     async def async_load(self) -> None:
         data = await self.store.async_load() or {}

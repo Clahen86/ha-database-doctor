@@ -54,6 +54,21 @@ Database Doctor reads how each entity is used, not just where its name appears: 
 - **How long details are kept**, per group: e.g. 3 days of second-by-second detail – graphs and hourly statistics always stay.
 - **Stop saving** an entity: Database Doctor never changes your YAML, so it collects the lines for `configuration.yaml` for you to copy.
 
+### Bring history back
+
+- **A database that broke:** Home Assistant puts it aside (`home-assistant_v2.db.corrupt.…`) and starts an empty one – the graphs and the energy dashboard start from nothing. The health check says so, and **Data → Bring history back** reads what can still be read from the broken file.
+- **From a backup:** backups in `/backup` that hold the database are listed; the database is taken out of it and read (an encrypted backup: take `home-assistant_v2.db` out yourself and put it in the config folder).
+- **After a move:** the old database file, or another database by its address (`mysql://…`).
+- Only the hourly statistics (long graphs, energy) are brought in, only hours this database doesn't have, only for statistics that exist here with the same unit – through Home Assistant's own import. A meter that started again at 0 is joined with Home Assistant's own *Adjust sum*, using the meter's readings across the gap, so there's no jump. A backup is taken first.
+
+### A clean-up that is stuck
+
+When the detailed history is clearly older than the recorder should keep, its nightly clean-up doesn't finish and the database only grows. The health check says so, and **Clean up now** starts Home Assistant's own clean-up again.
+
+### Move the database
+
+Under **Settings → Move the database**: the steps from SQLite to MariaDB (and back), with the lines for `configuration.yaml` and `secrets.yaml` to copy – Database Doctor never changes your YAML. After the restart, the old database shows up under *Bring history back*.
+
 ### Safe by design
 
 - Data is only changed with the recorder's own functions (*Adjust sum*, import of statistics, purge) – never raw SQL. The database is otherwise only read, in a read-only session, to count what fills it.
@@ -106,6 +121,20 @@ Spring og negative timer sættes til det normale for måleren med Home Assistant
 <p><img src="docs/panel-settings.png" alt="Indstillinger" width="300"></p>
 
 Profiler for hele huset eller niveau pr. gruppe og pr. enhed via Zigbee2MQTTs egen *throttle* – kun på enheder med rene sensorer. Lys, stik, knapper (også fjernbetjeninger med kun batteri- og signalsensorer), bevægelses- og dørsensorer sættes aldrig ned, og det, der bruges – også af en automation, selv om sensoren ikke gemmes – kommer aldrig under Normal. Nye enheder får det samme. Du vælger også, hvor længe detaljerne gemmes, mens grafer og timeværdier altid bliver.
+
+### Hent historik tilbage
+
+- **En database, der gik i stykker:** Home Assistant lægger den til side og starter en tom. Sundhedstjekket siger det, og **Data → Hent historik tilbage** læser det, der stadig kan læses.
+- **Fra en backup** eller **efter en flytning** (den gamle fil eller en anden database via adresse).
+- Kun timestatistikken (lange grafer, energi), kun timer, databasen ikke har, gennem Home Assistants egen import. En måler, der startede forfra på 0, sættes sammen uden hop. Der tages backup først.
+
+### Oprydning, der sidder fast
+
+Er den detaljerede historik tydeligt ældre, end den skal være, bliver den natlige oprydning ikke færdig. Sundhedstjekket siger det, og **Ryd op nu** starter Home Assistants egen oprydning igen.
+
+### Flyt databasen
+
+Under **Indstillinger → Flyt databasen**: trinene fra SQLite til MariaDB og tilbage, med linjerne til at kopiere. Efter genstarten står den gamle database under *Hent historik tilbage*.
 
 ### Sikker
 

@@ -6,6 +6,12 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.16.0 – 2026-12-19
+- Bring history back: from a database that broke, a backup, or the old database after a move - the hourly statistics behind long graphs and the energy dashboard, only hours that are missing, with meters joined without a jump. A backup is taken first
+- A clean-up that is stuck is found by the health check, and "Clean up now" starts Home Assistant's own clean-up again
+- Move the database: the steps from SQLite to MariaDB and back, with the lines to copy
+- The small "Support" line is now at the bottom of the overview instead of under Help
+
 ## 0.15.3 – 2026-12-18
 - Bugfix
 

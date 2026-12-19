@@ -1158,6 +1158,101 @@ const FR = {
 };
 
 const TEXT = { en: EN, da: DA, de: DE, sv: SV, nl: NL, fr: FR };
+
+// Bring history back, a clean-up that is stuck, moving the database (rescue.py) - texts merged into each language.
+const RS = {
+  en: {
+    rsTitle: "Bring history back", rsIntro: "From a database that broke, a backup, or the old database after a move: the hourly statistics behind long graphs and the energy dashboard are brought in – only hours this database doesn't have.",
+    rsNone: "Nothing found to bring back from.", rsCheck: "Check", rsUrl: "Another database (URL)", rsUrlPh: "mysql://user:password@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Broken database (put aside by Home Assistant)", old: "Old database file", backup: "Backup" }, rsEncrypted: "Encrypted – take the database out yourself", rsNoDb: "Without the database",
+    rsFound: "{n} statistics · {h} hours · {a} – {b}", rsEnergy: "{n} energy meters", rsMissing: "{n} no longer exist here", rsUnit: "{n} changed unit (left out)", rsMore: "and {n} more",
+    rsNothing: "Everything in it is already here.", rsBring: "Bring {n} statistics in", rsBackup: "Take a backup first", rsRunning: "Bringing history in … {d} of {t}",
+    rsDone: "Brought back: {n} statistics, {h} hours.", rsFailed: "Stopped: {e}", rsDetail: "Detailed history (every value, kept for days) is not brought back – only the hourly statistics.",
+    rsErr: { encrypted: "The backup is encrypted. Take home-assistant_v2.db out of it and put it in the config folder.", unreadable: "It couldn't be read.", no_db: "The backup has no database.", not_found: "It's gone." },
+    mvTitle: "Move the database", mvSqlite: "The database is SQLite (a file). MariaDB is a database server that handles many writes better.",
+    mvSteps: ["Install the MariaDB app and start it.", "Add the recorder line below to configuration.yaml, and the password line to secrets.yaml.", "Restart Home Assistant – it starts on an empty MariaDB.", "Come back here: the old file shows up under Bring history back – bring it in."],
+    mvBackSteps: ["Remove db_url from recorder in configuration.yaml.", "Restart Home Assistant – it starts on a new SQLite file.", "Come back here, paste the MariaDB address under Another database and bring it in."],
+    mvOther: "The database is {e}. Moving back to SQLite works the same way.", mvAddon: "MariaDB app",
+    purgeNow: "Clean up now", purgeStarted: "Home Assistant's clean-up is running – look again in an hour.", rsOpen: "Bring it back",
+    hi: { purge_stuck: "History is {days} days old, but only {keep} days should be kept: the nightly clean-up doesn't finish, so the database only grows.", corrupt_found: "Home Assistant found the database broken on {date} and started a new one. The old history can be brought back." },
+  },
+  da: {
+    rsTitle: "Hent historik tilbage", rsIntro: "Fra en database, der gik i stykker, en backup eller den gamle database efter en flytning: timestatistikken bag lange grafer og energi-dashboardet hentes ind – kun timer, denne database ikke har.",
+    rsNone: "Intet fundet at hente fra.", rsCheck: "Tjek", rsUrl: "En anden database (URL)", rsUrlPh: "mysql://bruger:adgangskode@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Ødelagt database (lagt til side af Home Assistant)", old: "Gammel databasefil", backup: "Backup" }, rsEncrypted: "Krypteret – tag databasen ud selv", rsNoDb: "Uden databasen",
+    rsFound: "{n} statistikker · {h} timer · {a} – {b}", rsEnergy: "{n} energimålere", rsMissing: "{n} findes ikke her længere", rsUnit: "{n} har skiftet enhed (springes over)", rsMore: "og {n} mere",
+    rsNothing: "Alt i den er her allerede.", rsBring: "Hent {n} statistikker ind", rsBackup: "Tag backup først", rsRunning: "Henter historik ind … {d} af {t}",
+    rsDone: "Hentet tilbage: {n} statistikker, {h} timer.", rsFailed: "Stoppede: {e}", rsDetail: "Den detaljerede historik (hver værdi, gemt i dage) hentes ikke – kun timestatistikken.",
+    rsErr: { encrypted: "Backuppen er krypteret. Tag home-assistant_v2.db ud af den, og læg den i config-mappen.", unreadable: "Den kunne ikke læses.", no_db: "Backuppen har ingen database.", not_found: "Den er væk." },
+    mvTitle: "Flyt databasen", mvSqlite: "Databasen er SQLite (en fil). MariaDB er en databaseserver, der klarer mange skrivninger bedre.",
+    mvSteps: ["Installér MariaDB-appen, og start den.", "Sæt recorder-linjen herunder i configuration.yaml og adgangskode-linjen i secrets.yaml.", "Genstart Home Assistant – den starter på en tom MariaDB.", "Kom tilbage hertil: den gamle fil står under Hent historik tilbage – hent den ind."],
+    mvBackSteps: ["Fjern db_url under recorder i configuration.yaml.", "Genstart Home Assistant – den starter på en ny SQLite-fil.", "Kom tilbage hertil, indsæt MariaDB-adressen under En anden database, og hent den ind."],
+    mvOther: "Databasen er {e}. Tilbage til SQLite foregår på samme måde.", mvAddon: "MariaDB-appen",
+    purgeNow: "Ryd op nu", purgeStarted: "Home Assistants oprydning kører – kig igen om en time.", rsOpen: "Hent den tilbage",
+    hi: { purge_stuck: "Historikken er {days} dage gammel, men der skal kun gemmes {keep} dage: den natlige oprydning bliver ikke færdig, så databasen bare vokser.", corrupt_found: "Home Assistant fandt databasen ødelagt den {date} og startede en ny. Den gamle historik kan hentes tilbage." },
+  },
+  de: {
+    rsTitle: "Verlauf zurückholen", rsIntro: "Aus einer kaputten Datenbank, einem Backup oder der alten Datenbank nach einem Umzug: die Stundenstatistiken hinter langen Grafiken und dem Energie-Dashboard – nur Stunden, die diese Datenbank nicht hat.",
+    rsNone: "Nichts gefunden.", rsCheck: "Prüfen", rsUrl: "Andere Datenbank (URL)", rsUrlPh: "mysql://benutzer:passwort@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Kaputte Datenbank (von Home Assistant beiseitegelegt)", old: "Alte Datenbankdatei", backup: "Backup" }, rsEncrypted: "Verschlüsselt – Datenbank selbst herausnehmen", rsNoDb: "Ohne Datenbank",
+    rsFound: "{n} Statistiken · {h} Stunden · {a} – {b}", rsEnergy: "{n} Energiezähler", rsMissing: "{n} gibt es hier nicht mehr", rsUnit: "{n} mit anderer Einheit (ausgelassen)", rsMore: "und {n} weitere",
+    rsNothing: "Alles darin ist schon hier.", rsBring: "{n} Statistiken zurückholen", rsBackup: "Vorher ein Backup", rsRunning: "Verlauf wird geholt … {d} von {t}",
+    rsDone: "Zurückgeholt: {n} Statistiken, {h} Stunden.", rsFailed: "Abgebrochen: {e}", rsDetail: "Der detaillierte Verlauf (jeder Wert, einige Tage) wird nicht geholt – nur die Stundenstatistiken.",
+    rsErr: { encrypted: "Das Backup ist verschlüsselt. Nimm home-assistant_v2.db heraus und lege sie in den config-Ordner.", unreadable: "Konnte nicht gelesen werden.", no_db: "Das Backup hat keine Datenbank.", not_found: "Nicht mehr da." },
+    mvTitle: "Datenbank umziehen", mvSqlite: "Die Datenbank ist SQLite (eine Datei). MariaDB ist ein Datenbankserver, der viele Schreibvorgänge besser verkraftet.",
+    mvSteps: ["MariaDB-App installieren und starten.", "Die recorder-Zeile unten in configuration.yaml, die Passwort-Zeile in secrets.yaml.", "Home Assistant neu starten – es startet mit leerer MariaDB.", "Hierher zurück: die alte Datei steht unter Verlauf zurückholen – holen."],
+    mvBackSteps: ["db_url unter recorder in configuration.yaml entfernen.", "Home Assistant neu starten – neue SQLite-Datei.", "Hierher zurück, MariaDB-Adresse unter Andere Datenbank einfügen und holen."],
+    mvOther: "Die Datenbank ist {e}. Zurück zu SQLite geht genauso.", mvAddon: "MariaDB-App",
+    purgeNow: "Jetzt aufräumen", purgeStarted: "Das Aufräumen von Home Assistant läuft – in einer Stunde wieder schauen.", rsOpen: "Zurückholen",
+    hi: { purge_stuck: "Der Verlauf ist {days} Tage alt, behalten werden sollen nur {keep}: das nächtliche Aufräumen wird nicht fertig, die Datenbank wächst nur.", corrupt_found: "Home Assistant fand die Datenbank am {date} kaputt und startete eine neue. Der alte Verlauf kann zurückgeholt werden." },
+  },
+  sv: {
+    rsTitle: "Hämta tillbaka historik", rsIntro: "Från en databas som gick sönder, en säkerhetskopia eller den gamla databasen efter en flytt: timstatistiken bakom långa grafer och energipanelen – bara timmar som den här databasen saknar.",
+    rsNone: "Inget hittat att hämta från.", rsCheck: "Kontrollera", rsUrl: "En annan databas (URL)", rsUrlPh: "mysql://användare:lösenord@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Trasig databas (undanlagd av Home Assistant)", old: "Gammal databasfil", backup: "Säkerhetskopia" }, rsEncrypted: "Krypterad – ta ut databasen själv", rsNoDb: "Utan databasen",
+    rsFound: "{n} statistik · {h} timmar · {a} – {b}", rsEnergy: "{n} energimätare", rsMissing: "{n} finns inte här längre", rsUnit: "{n} har bytt enhet (hoppas över)", rsMore: "och {n} till",
+    rsNothing: "Allt i den finns redan här.", rsBring: "Hämta in {n} statistik", rsBackup: "Ta en säkerhetskopia först", rsRunning: "Hämtar historik … {d} av {t}",
+    rsDone: "Hämtat tillbaka: {n} statistik, {h} timmar.", rsFailed: "Stoppade: {e}", rsDetail: "Den detaljerade historiken (varje värde, sparad i dagar) hämtas inte – bara timstatistiken.",
+    rsErr: { encrypted: "Säkerhetskopian är krypterad. Ta ut home-assistant_v2.db och lägg den i config-mappen.", unreadable: "Den kunde inte läsas.", no_db: "Säkerhetskopian har ingen databas.", not_found: "Den är borta." },
+    mvTitle: "Flytta databasen", mvSqlite: "Databasen är SQLite (en fil). MariaDB är en databasserver som klarar många skrivningar bättre.",
+    mvSteps: ["Installera MariaDB-appen och starta den.", "Lägg recorder-raden nedan i configuration.yaml och lösenordsraden i secrets.yaml.", "Starta om Home Assistant – den startar på en tom MariaDB.", "Kom tillbaka hit: den gamla filen står under Hämta tillbaka historik – hämta in den."],
+    mvBackSteps: ["Ta bort db_url under recorder i configuration.yaml.", "Starta om Home Assistant – ny SQLite-fil.", "Kom tillbaka hit, klistra in MariaDB-adressen under En annan databas och hämta in."],
+    mvOther: "Databasen är {e}. Tillbaka till SQLite går till på samma sätt.", mvAddon: "MariaDB-appen",
+    purgeNow: "Rensa nu", purgeStarted: "Home Assistants rensning körs – titta igen om en timme.", rsOpen: "Hämta tillbaka",
+    hi: { purge_stuck: "Historiken är {days} dagar gammal, men bara {keep} dagar ska sparas: den nattliga rensningen blir inte klar, så databasen bara växer.", corrupt_found: "Home Assistant hittade databasen trasig {date} och startade en ny. Den gamla historiken kan hämtas tillbaka." },
+  },
+  nl: {
+    rsTitle: "Geschiedenis terughalen", rsIntro: "Uit een database die stuk ging, een back-up of de oude database na een verhuizing: de uurstatistieken achter lange grafieken en het energiedashboard – alleen uren die deze database niet heeft.",
+    rsNone: "Niets gevonden om uit te halen.", rsCheck: "Controleren", rsUrl: "Een andere database (URL)", rsUrlPh: "mysql://gebruiker:wachtwoord@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Kapotte database (opzij gezet door Home Assistant)", old: "Oud databasebestand", backup: "Back-up" }, rsEncrypted: "Versleuteld – haal de database er zelf uit", rsNoDb: "Zonder database",
+    rsFound: "{n} statistieken · {h} uur · {a} – {b}", rsEnergy: "{n} energiemeters", rsMissing: "{n} bestaan hier niet meer", rsUnit: "{n} met andere eenheid (overgeslagen)", rsMore: "en {n} meer",
+    rsNothing: "Alles erin is hier al.", rsBring: "{n} statistieken terughalen", rsBackup: "Eerst een back-up", rsRunning: "Geschiedenis ophalen … {d} van {t}",
+    rsDone: "Teruggehaald: {n} statistieken, {h} uur.", rsFailed: "Gestopt: {e}", rsDetail: "De gedetailleerde geschiedenis (elke waarde, dagen bewaard) komt niet terug – alleen de uurstatistieken.",
+    rsErr: { encrypted: "De back-up is versleuteld. Haal home-assistant_v2.db eruit en zet hem in de config-map.", unreadable: "Kon niet gelezen worden.", no_db: "De back-up heeft geen database.", not_found: "Hij is weg." },
+    mvTitle: "Database verhuizen", mvSqlite: "De database is SQLite (een bestand). MariaDB is een databaseserver die veel schrijfacties beter aankan.",
+    mvSteps: ["Installeer de MariaDB-app en start hem.", "Zet de recorder-regel hieronder in configuration.yaml en de wachtwoordregel in secrets.yaml.", "Herstart Home Assistant – hij start op een lege MariaDB.", "Kom hier terug: het oude bestand staat onder Geschiedenis terughalen – haal het op."],
+    mvBackSteps: ["Verwijder db_url onder recorder in configuration.yaml.", "Herstart Home Assistant – nieuw SQLite-bestand.", "Kom hier terug, plak het MariaDB-adres onder Een andere database en haal het op."],
+    mvOther: "De database is {e}. Terug naar SQLite gaat op dezelfde manier.", mvAddon: "MariaDB-app",
+    purgeNow: "Nu opruimen", purgeStarted: "Het opruimen van Home Assistant loopt – kijk over een uur weer.", rsOpen: "Terughalen",
+    hi: { purge_stuck: "De geschiedenis is {days} dagen oud, maar er horen maar {keep} dagen bewaard te worden: het nachtelijke opruimen raakt niet klaar, de database groeit alleen.", corrupt_found: "Home Assistant vond de database op {date} kapot en begon een nieuwe. De oude geschiedenis kan teruggehaald worden." },
+  },
+  fr: {
+    rsTitle: "Récupérer l’historique", rsIntro: "D’une base cassée, d’une sauvegarde ou de l’ancienne base après un déménagement : les statistiques horaires des longs graphiques et du tableau énergie – seulement les heures que cette base n’a pas.",
+    rsNone: "Rien trouvé à récupérer.", rsCheck: "Vérifier", rsUrl: "Une autre base (URL)", rsUrlPh: "mysql://utilisateur:motdepasse@core-mariadb/homeassistant",
+    rsKind: { corrupt: "Base cassée (mise de côté par Home Assistant)", old: "Ancien fichier de base", backup: "Sauvegarde" }, rsEncrypted: "Chiffrée – sortez la base vous-même", rsNoDb: "Sans la base",
+    rsFound: "{n} statistiques · {h} heures · {a} – {b}", rsEnergy: "{n} compteurs d’énergie", rsMissing: "{n} n’existent plus ici", rsUnit: "{n} ont changé d’unité (ignorées)", rsMore: "et {n} de plus",
+    rsNothing: "Tout y est déjà ici.", rsBring: "Récupérer {n} statistiques", rsBackup: "Faire une sauvegarde d’abord", rsRunning: "Récupération … {d} sur {t}",
+    rsDone: "Récupéré : {n} statistiques, {h} heures.", rsFailed: "Arrêté : {e}", rsDetail: "L’historique détaillé (chaque valeur, gardé quelques jours) n’est pas récupéré – seulement les statistiques horaires.",
+    rsErr: { encrypted: "La sauvegarde est chiffrée. Sortez home-assistant_v2.db et mettez-la dans le dossier config.", unreadable: "Illisible.", no_db: "La sauvegarde n’a pas de base.", not_found: "Elle n’est plus là." },
+    mvTitle: "Déplacer la base", mvSqlite: "La base est SQLite (un fichier). MariaDB est un serveur de base qui supporte mieux beaucoup d’écritures.",
+    mvSteps: ["Installez l’app MariaDB et démarrez-la.", "Mettez la ligne recorder ci-dessous dans configuration.yaml et la ligne du mot de passe dans secrets.yaml.", "Redémarrez Home Assistant – il démarre sur une MariaDB vide.", "Revenez ici : l’ancien fichier apparaît sous Récupérer l’historique – récupérez-le."],
+    mvBackSteps: ["Retirez db_url sous recorder dans configuration.yaml.", "Redémarrez Home Assistant – nouveau fichier SQLite.", "Revenez ici, collez l’adresse MariaDB sous Une autre base et récupérez."],
+    mvOther: "La base est {e}. Le retour à SQLite se fait de la même façon.", mvAddon: "App MariaDB",
+    purgeNow: "Nettoyer maintenant", purgeStarted: "Le nettoyage de Home Assistant tourne – regardez dans une heure.", rsOpen: "Récupérer",
+    hi: { purge_stuck: "L’historique a {days} jours, mais seuls {keep} jours doivent être gardés : le nettoyage nocturne ne se termine pas, la base ne fait que grossir.", corrupt_found: "Home Assistant a trouvé la base cassée le {date} et en a créé une nouvelle. L’ancien historique peut être récupéré." },
+  },
+};
+for (const [l, v] of Object.entries(RS)) { const { hi, ...rest } = v; Object.assign(TEXT[l], rest); TEXT[l].healthItems = { ...(TEXT[l].healthItems || {}), ...hi }; }
 const LOCALE = { en: "en-GB", da: "da-DK", de: "de-DE", sv: "sv-SE", nl: "nl-NL", fr: "fr-FR" };
 const COLORS = { sensors: "#0b6fa4", energy: "#f59e0b", lights: "#22a06b", signals: "#8b5cf6", other: "#94a3b8" };
 const USE_ICON = { outside: "mdi:application-cog", automation: "mdi:robot", script: "mdi:script-text", scene: "mdi:palette", graph: "mdi:chart-line", dashboard: "mdi:view-dashboard", energy: "mdi:lightning-bolt", helper: "mdi:tools", yaml: "mdi:file-code-outline" };
@@ -1465,7 +1560,82 @@ class DatabaseDoctorPanel extends HTMLElement {
     const icon = { warn: "mdi:alert", info: "mdi:information-outline", ok: "mdi:check" };
     const text = (h) => this.t(`healthItems.${h.key}`, { ...h.data, size: this.bytes(h.data?.size), date: h.data?.date ? new Date(h.data.date).toLocaleDateString(LOCALE[this.lang]) : "" });
     return `<div class="card"><div class="head"><b>${this.t("health")}</b></div>
-      ${items.map((h) => `<div class="hrow ${h.level}"><ha-icon icon="${icon[h.level]}"></ha-icon><span>${esc(text(h))}</span></div>`).join("")}</div>`;
+      ${items.map((h) => `<div class="hrow ${h.level}"><ha-icon icon="${icon[h.level]}"></ha-icon><span class="grow">${esc(text(h))}</span>
+        ${h.fix === "purge" ? `<button class="soft" data-act="purgeNow">${this.t("purgeNow")}</button>` : h.fix === "rescue" ? `<button class="soft" data-act="rsOpen">${this.t("rsOpen")}</button>` : ""}</div>`).join("")}</div>`;
+  }
+
+  // ---------- bring history back (rescue.py) ----------
+
+  rescueCard() {
+    const r = this.rs || {};
+    if (!r.loaded) { this.rsLoad(); return ""; }
+    const date = (v) => v ? new Date(typeof v === "number" ? v * 1000 : v).toLocaleDateString(LOCALE[this.lang]) : "";
+    const st = r.status || {};
+    let body;
+    if (st.state === "running") body = `<div class="hrow info"><div class="spinner small-spin"></div><span>${esc(this.t("rsRunning", { d: st.done || 0, t: st.total || "…" }))}</span></div>`;
+    else if (r.scanning) body = `<div class="spinner small-spin"></div>`;
+    else if (r.scan) {
+      const s = r.scan, n = s.items.length + (s.more || 0);
+      const energy = s.items.filter((x) => x.sum).length;
+      const notes = [energy ? this.t("rsEnergy", { n: energy }) : "", s.missing ? this.t("rsMissing", { n: s.missing }) : "", s.unit_changed ? this.t("rsUnit", { n: s.unit_changed }) : ""].filter(Boolean);
+      body = n ? `<p><b>${esc(this.t("rsFound", { n, h: s.items.reduce((a, x) => a + x.hours, 0), a: date(s.from), b: date(s.to) }))}</b></p>
+          ${notes.length ? `<p class="muted small">${esc(notes.join(" · "))}</p>` : ""}
+          <p class="muted small">${esc(s.items.slice(0, 6).map((x) => x.name).join(", "))}${n > 6 ? " " + esc(this.t("rsMore", { n: n - 6 })) : ""}</p>
+          <p class="muted small">${this.t("rsDetail")}</p>
+          <label class="irow pick nob"><input type="checkbox" id="rsBackup" ${r.backup !== false ? "checked" : ""}><span class="box"></span><span class="grow">${this.t("rsBackup")}</span></label>
+          <div class="row"><button class="ghost" data-act="rsBack">${this.t("back")}</button><button class="primary" data-act="rsBring">${this.t("rsBring", { n })}</button></div>`
+        : `<p class="muted">${this.t("rsNothing")}</p><div class="row"><button class="ghost" data-act="rsBack">${this.t("back")}</button></div>`;
+    } else {
+      const row = (x) => `<div class="drow"><div class="grow"><div>${esc(this.t(`rsKind.${x.kind}`))}</div><div class="muted small">${esc(x.name)} · ${date(x.date)} · ${this.bytes(x.size)}</div></div>
+        ${x.encrypted ? `<span class="muted small">${this.t("rsEncrypted")}</span>` : x.has_db === false ? `<span class="muted small">${this.t("rsNoDb")}</span>` : `<button class="soft" data-act="rsScan" data-id="${esc(x.id)}">${this.t("rsCheck")}</button>`}</div>`;
+      body = `${(r.sources || []).length ? r.sources.map(row).join("") : `<p class="muted small">${this.t("rsNone")}</p>`}
+        <div class="drow"><input id="rsUrl" class="search grow" placeholder="${esc(this.t("rsUrlPh"))}" aria-label="${esc(this.t("rsUrl"))}" value="${esc(r.url || "")}"><button class="soft" data-act="rsScanUrl">${this.t("rsCheck")}</button></div>`;
+    }
+    return `<div class="card span" id="rescue"><div class="head"><h2>${this.t("rsTitle")}</h2></div><p class="muted small">${this.t("rsIntro")}</p>
+      ${r.error ? `<p class="red small">${esc(r.error)}</p>` : ""}${st.state === "done" && !r.scan ? `<p class="green small">${esc(this.t("rsDone", { n: st.done, h: st.hours }))}</p>` : ""}
+      ${st.state === "failed" ? `<p class="red small">${esc(this.t("rsFailed", { e: st.error || "" }))}</p>` : ""}${body}</div>`;
+  }
+
+  rsLoad() {
+    this.rs = { ...(this.rs || {}), loaded: true };
+    this.ws("rescue_sources").then((r) => { this.rs.sources = r.sources; this.rs.status = r.status; if (r.status?.state === "running") this.rsPoll(); })
+      .catch(() => (this.rs.sources = [])).finally(() => this.render());
+  }
+
+  rsPoll() {
+    clearTimeout(this._rsT);
+    this._rsT = setTimeout(() => this.ws("rescue_status").then((st) => {
+      this.rs.status = st;
+      if (st.state === "running") this.rsPoll(); else this.rs.scan = null;
+      if (this.tab === "data") this.render();
+    }).catch(() => {}), 3000);
+  }
+
+  rsScan(id) {
+    Object.assign(this.rs, { scanning: true, scan: null, error: "", source: id });
+    this.render();
+    this.ws("rescue_scan", { source: id }).then((s) => (this.rs.scan = s))
+      .catch((e) => (this.rs.error = this.t(`rsErr.${e.code}`) !== `rsErr.${e.code}` ? this.t(`rsErr.${e.code}`) : this.t("error", { e: e.message || e.code })))
+      .finally(() => { this.rs.scanning = false; this.render(); });
+  }
+
+  // ---------- moving the database ----------
+
+  moveCard() {
+    const m = this.move;
+    if (!m) {
+      if (!this._moveAsked) { this._moveAsked = true; this.ws("move_info").then((x) => { this.move = x; this.render(); }).catch(() => {}); }
+      return "";
+    }
+    const yaml = "recorder:\n  db_url: !secret recorder_db_url";
+    const secret = "recorder_db_url: mysql://homeassistant:PASSWORD@core-mariadb/homeassistant?charset=utf8mb4";
+    const key = m.engine === "sqlite" ? "mvSteps" : "mvBackSteps";
+    const steps = (TEXT[this.lang] || EN)[key] || EN[key];
+    return `<div class="card"><h2>${this.t("mvTitle")}</h2>
+      <p class="muted small">${esc(m.engine === "sqlite" ? this.t("mvSqlite") : this.t("mvOther", { e: m.engine }))}</p>
+      <ol class="small">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      ${m.engine === "sqlite" ? `<pre>${esc(yaml)}</pre><pre>${esc(secret)}</pre>
+        <div class="row"><a class="soft" href="/hassio/addon/core_mariadb/info" target="_top">${this.t("mvAddon")}</a></div>` : ""}</div>`;
   }
 
   aiCard() {
@@ -1504,7 +1674,8 @@ class DatabaseDoctorPanel extends HTMLElement {
 
   overviewTab() {
     return `${this.scoreCard()}${this.ring()}${this.cleaningCard()}${this.aiCard()}${this.suggestionCard()}${this.ratesCard()}${this.graph()}${this.healthCard()}${this.recentCard()}
-      <button class="link center-link" data-act="fresh"><ha-icon icon="mdi:refresh"></ha-icon> ${this.t("fresh")}</button>`;
+      <button class="link center-link" data-act="fresh"><ha-icon icon="mdi:refresh"></ha-icon> ${this.t("fresh")}</button>
+      <clahen86-kofi class="span" name="Database Doctor" lang="${esc(this.lang)}"></clahen86-kofi>`;
   }
 
   // ---------- energy ----------
@@ -1664,7 +1835,7 @@ class DatabaseDoctorPanel extends HTMLElement {
     const chips = ["all", "clean", "used", "deleted"].map((f) => `<button class="fchip ${this.filter === f ? "on" : ""}" data-act="filter" data-filter="${f}">${this.t(`filters.${f}`)} <span>${all.filter((r) => inFilter(r, f)).length}</span></button>`).join("");
     const u = this.data.usage || {};
     const unseen = (u.unseen_addons || []).length ? `<div class="card warncard"><ha-icon icon="mdi:eye-off-outline"></ha-icon><div class="grow small">${esc(this.t("unseen", { list: u.unseen_addons.join(", ") }))}</div></div>` : "";
-    return `${unseen}<div class="card span"><div class="head"><h2>${this.t("dataTitle")}</h2>${this.help("history")}</div>
+    return `${unseen}${this.rescueCard()}<div class="card span"><div class="head"><h2>${this.t("dataTitle")}</h2>${this.help("history")}</div>
         ${(u.outside_read || []).length ? `<div class="small muted">${esc(this.t("outsideRead", { list: u.outside_read.join(", ") }))}</div>` : ""}
         <div class="fchips">${chips}</div>
         <input id="q" class="search" type="search" placeholder="${this.t("search")}" value="${esc(this.query)}" aria-label="${this.t("search")}">
@@ -1724,7 +1895,8 @@ class DatabaseDoctorPanel extends HTMLElement {
           <div class="row"><button class="soft" data-act="copyYaml">${this.t(this.copied ? "copied" : "copy")}</button></div>
           ${exclude.map((e) => `<div class="drow"><span class="mono small grow">${esc(e)}</span><button class="soft" data-act="unexclude" data-id="${esc(e)}">${this.t("remove")}</button></div>`).join("")}`
         : `<p class="muted small">${this.t("stopListEmpty")}</p>`}</div>
-      ${!s.ai ? `<div class="card"><h2>${this.t("aiTitle")}</h2><p class="muted small">${this.t("aiHint")}</p></div>` : ""}`;
+      ${!s.ai ? `<div class="card"><h2>${this.t("aiTitle")}</h2><p class="muted small">${this.t("aiHint")}</p></div>` : ""}
+      ${this.moveCard()}`;
   }
 
   // ---------- other views ----------
@@ -1819,6 +1991,7 @@ class DatabaseDoctorPanel extends HTMLElement {
     if (slot) {  // one element kept between renders, so a half-written message isn't lost
       this._sup = this._sup || document.createElement(defineSupport("database_doctor"));
       this._sup.hass = this._hass;
+      this._sup.noKofi = true;  // at the bottom of the overview instead
       slot.appendChild(this._sup);
       // "Fits your home too" and "From the same developer" (suggest.js) under Help, kept between renders.
       for (const mode of ["card", "list"]) {
@@ -2070,6 +2243,25 @@ class DatabaseDoctorPanel extends HTMLElement {
         await this.ws("set_settings", { overrides: this.overrides });
         return { ...(await this.ws("set_rates", { levels })), undoable: true };
       }, (r) => this.t("ratesDone", { d: r.devices, s: r.signals }));
+    } else if (a === "rsOpen") {
+      this.tab = "data";
+      this.view = "tabs";
+      this.render();
+      setTimeout(() => this.shadowRoot.getElementById("rescue")?.scrollIntoView({ behavior: "smooth" }), 50);
+    } else if (a === "rsScan") {
+      this.rsScan(d.id);
+    } else if (a === "rsScanUrl") {
+      const url = this.shadowRoot.getElementById("rsUrl")?.value.trim();
+      if (url) { this.rs.url = url; this.rsScan(`url:${url}`); }
+    } else if (a === "rsBack") {
+      this.rs.scan = null;
+      this.render();
+    } else if (a === "rsBring") {
+      const backup = this.shadowRoot.getElementById("rsBackup")?.checked !== false;
+      this.ws("rescue_bring", { source: this.rs.source, backup }).then(() => { this.rs.status = { state: "running", done: 0, total: 0 }; this.rs.scan = null; this.rsPoll(); })
+        .catch((e) => (this.rs.error = this.t("error", { e: e.message || e.code || e }))).finally(() => this.render());
+    } else if (a === "purgeNow") {
+      this.ws("purge_now").then(() => (this.snack = { text: this.t("purgeStarted") })).catch((e) => (this.message = this.t("error", { e: e.message || e }))).finally(() => this.render());
     } else if (a === "explain") {
       this.explaining = true;
       this.render();
