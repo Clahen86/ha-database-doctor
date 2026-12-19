@@ -1252,6 +1252,46 @@ const RS = {
     hi: { purge_stuck: "L’historique a {days} jours, mais seuls {keep} jours doivent être gardés : le nettoyage nocturne ne se termine pas, la base ne fait que grossir.", corrupt_found: "Home Assistant a trouvé la base cassée le {date} et en a créé une nouvelle. L’ancien historique peut être récupéré." },
   },
 };
+// Advice beyond the one-tap clean-up (doctor._recommend), and what makes the backup big (backupsize.py).
+const REC = {
+  en: { recTitle: "Recommendations", recKeep: "Keep {d} days of {name} – saves {n}", recKeepWhy: "Only graphs read it, and the longest shows {g} days.",
+    recUnprotect: "Nothing reads the history of {name} – remove “Never touch” and keep {d} days – saves {n}", recUnprotectWhy: "It was marked by hand, probably for something that is gone.",
+    recAll: "Keep {d} days instead of {k} – saves about {n}", recAllWhy: "Nothing reads more than {d} days of detail. Put this in configuration.yaml and restart:",
+    recDo: "Do it", recExternal: "Maybe read from outside Home Assistant: {list} – check before cleaning up.",
+    bkTitle: "What makes the backup big", bkLast: "Last backup: {n}", bkDb: "The database: {n}",
+    bkKind: { logs: "log files", images: "pictures", cache: "a cache – rebuilt by itself", git: "a code repository", copies: "old copies", other: "" } },
+  da: { recTitle: "Anbefalinger", recKeep: "Gem {d} dage af {name} – sparer {n}", recKeepWhy: "Kun grafer læser den, og den længste viser {g} dage.",
+    recUnprotect: "Intet læser historikken for {name} – fjern “Rør aldrig” og gem {d} dage – sparer {n}", recUnprotectWhy: "Den blev markeret i hånden, nok for noget, der er væk.",
+    recAll: "Gem {d} dage i stedet for {k} – sparer cirka {n}", recAllWhy: "Intet læser mere end {d} dages detaljer. Sæt dette i configuration.yaml, og genstart:",
+    recDo: "Gør det", recExternal: "Måske læst uden for Home Assistant: {list} – tjek før du rydder op.",
+    bkTitle: "Hvad gør backuppen stor", bkLast: "Seneste backup: {n}", bkDb: "Databasen: {n}",
+    bkKind: { logs: "logfiler", images: "billeder", cache: "cache – bygges op igen af sig selv", git: "et kode-repo", copies: "gamle kopier", other: "" } },
+  de: { recTitle: "Empfehlungen", recKeep: "{d} Tage von {name} behalten – spart {n}", recKeepWhy: "Nur Grafiken lesen ihn, die längste zeigt {g} Tage.",
+    recUnprotect: "Nichts liest den Verlauf von {name} – „Nie anfassen“ entfernen und {d} Tage behalten – spart {n}", recUnprotectWhy: "Von Hand markiert, wohl für etwas, das weg ist.",
+    recAll: "{d} statt {k} Tage behalten – spart etwa {n}", recAllWhy: "Nichts liest mehr als {d} Tage Details. In configuration.yaml eintragen und neu starten:",
+    recDo: "Machen", recExternal: "Vielleicht von außerhalb gelesen: {list} – vor dem Aufräumen prüfen.",
+    bkTitle: "Was das Backup groß macht", bkLast: "Letztes Backup: {n}", bkDb: "Die Datenbank: {n}",
+    bkKind: { logs: "Logdateien", images: "Bilder", cache: "ein Cache – baut sich selbst neu auf", git: "ein Code-Repository", copies: "alte Kopien", other: "" } },
+  sv: { recTitle: "Rekommendationer", recKeep: "Spara {d} dagar av {name} – sparar {n}", recKeepWhy: "Bara grafer läser den, den längsta visar {g} dagar.",
+    recUnprotect: "Inget läser historiken för {name} – ta bort ”Rör aldrig” och spara {d} dagar – sparar {n}", recUnprotectWhy: "Markerad för hand, troligen för något som är borta.",
+    recAll: "Spara {d} dagar i stället för {k} – sparar cirka {n}", recAllWhy: "Inget läser mer än {d} dagars detaljer. Lägg detta i configuration.yaml och starta om:",
+    recDo: "Gör det", recExternal: "Kanske läst utanför Home Assistant: {list} – kontrollera innan du städar.",
+    bkTitle: "Vad gör säkerhetskopian stor", bkLast: "Senaste säkerhetskopian: {n}", bkDb: "Databasen: {n}",
+    bkKind: { logs: "loggfiler", images: "bilder", cache: "cache – byggs upp igen av sig själv", git: "ett kodförråd", copies: "gamla kopior", other: "" } },
+  nl: { recTitle: "Aanbevelingen", recKeep: "{d} dagen van {name} bewaren – bespaart {n}", recKeepWhy: "Alleen grafieken lezen het, de langste toont {g} dagen.",
+    recUnprotect: "Niets leest de geschiedenis van {name} – haal „Nooit aanraken” weg en bewaar {d} dagen – bespaart {n}", recUnprotectWhy: "Met de hand gemarkeerd, waarschijnlijk voor iets dat weg is.",
+    recAll: "{d} dagen bewaren in plaats van {k} – bespaart ongeveer {n}", recAllWhy: "Niets leest meer dan {d} dagen detail. Zet dit in configuration.yaml en herstart:",
+    recDo: "Doen", recExternal: "Misschien van buiten Home Assistant gelezen: {list} – controleer voor het opruimen.",
+    bkTitle: "Wat de back-up groot maakt", bkLast: "Laatste back-up: {n}", bkDb: "De database: {n}",
+    bkKind: { logs: "logbestanden", images: "afbeeldingen", cache: "een cache – bouwt zichzelf weer op", git: "een code-repository", copies: "oude kopieën", other: "" } },
+  fr: { recTitle: "Recommandations", recKeep: "Garder {d} jours de {name} – économise {n}", recKeepWhy: "Seuls des graphiques le lisent, le plus long montre {g} jours.",
+    recUnprotect: "Rien ne lit l’historique de {name} – retirer « Ne jamais toucher » et garder {d} jours – économise {n}", recUnprotectWhy: "Marqué à la main, sans doute pour quelque chose qui n’est plus là.",
+    recAll: "Garder {d} jours au lieu de {k} – économise environ {n}", recAllWhy: "Rien ne lit plus de {d} jours de détail. Mettez ceci dans configuration.yaml et redémarrez :",
+    recDo: "Le faire", recExternal: "Peut-être lu hors de Home Assistant : {list} – vérifiez avant de nettoyer.",
+    bkTitle: "Ce qui rend la sauvegarde grosse", bkLast: "Dernière sauvegarde : {n}", bkDb: "La base : {n}",
+    bkKind: { logs: "fichiers journaux", images: "images", cache: "un cache – se reconstruit tout seul", git: "un dépôt de code", copies: "vieilles copies", other: "" } },
+};
+for (const [l, v] of Object.entries(REC)) Object.assign(TEXT[l], v);
 for (const [l, v] of Object.entries(RS)) { const { hi, ...rest } = v; Object.assign(TEXT[l], rest); TEXT[l].healthItems = { ...(TEXT[l].healthItems || {}), ...hi }; }
 const LOCALE = { en: "en-GB", da: "da-DK", de: "de-DE", sv: "sv-SE", nl: "nl-NL", fr: "fr-FR" };
 const COLORS = { sensors: "#0b6fa4", energy: "#f59e0b", lights: "#22a06b", signals: "#8b5cf6", other: "#94a3b8" };
@@ -1564,6 +1604,33 @@ class DatabaseDoctorPanel extends HTMLElement {
         ${h.fix === "purge" ? `<button class="soft" data-act="purgeNow">${this.t("purgeNow")}</button>` : h.fix === "rescue" ? `<button class="soft" data-act="rsOpen">${this.t("rsOpen")}</button>` : ""}</div>`).join("")}</div>`;
   }
 
+  recommendCard() {
+    const recs = this.data.recommend || [];
+    const ext = this.data.usage?.external || [];
+    if (!recs.length && !ext.length) return "";
+    const row = (r, i) => {
+      const n = this.bytes(r.bytes);
+      const title = r.kind === "keep" ? this.t("recKeep", { d: r.days, name: r.name, n }) : r.kind === "unprotect" ? this.t("recUnprotect", { d: r.days, name: r.name, n })
+        : this.t("recAll", { d: r.days, k: r.from, n });
+      const why = r.kind === "keep" ? this.t("recKeepWhy", { g: r.days - 2 }) + (r.why?.length ? ` (${r.why.join(", ")})` : "")
+        : r.kind === "unprotect" ? this.t("recUnprotectWhy") : this.t("recAllWhy", { d: r.days });
+      return `<div class="irow"><div class="grow"><div class="name">${esc(title)}</div><div class="small muted">${esc(why)}</div>
+        ${r.kind === "keep_all" ? `<pre>${esc(r.yaml)}</pre>` : ""}</div>
+        ${r.kind === "keep_all" ? `<button class="soft" data-act="recCopy" data-i="${i}">${this.t(this.copied === i ? "copied" : "copy")}</button>` : `<button class="soft" data-act="recDo" data-i="${i}">${this.t("recDo")}</button>`}</div>`;
+    };
+    return `<div class="card"><div class="head"><b>${this.t("recTitle")}</b></div>${recs.map(row).join("")}
+      ${ext.length ? `<div class="hrow warn"><ha-icon icon="mdi:eye-off-outline"></ha-icon><span>${esc(this.t("recExternal", { list: ext.join(", ") }))}</span></div>` : ""}</div>`;
+  }
+
+  backupCard() {
+    const parts = this.data.backup_parts || [];
+    const last = (this.data.health || []).find((h) => h.key === "backup")?.data?.size;
+    if (!parts.length) return "";
+    return `<div class="card"><div class="head"><b>${this.t("bkTitle")}</b></div>
+      ${last ? `<p class="small muted">${esc(this.t("bkLast", { n: this.bytes(last) }))} · ${esc(this.t("bkDb", { n: this.bytes(this.data.size) }))}</p>` : ""}
+      ${parts.map((p) => `<div class="drow"><span class="mono small grow">${esc(p.name)}</span><span class="small muted">${esc(this.t(`bkKind.${p.kind}`))}</span><span class="nowrap">${this.bytes(p.bytes)}</span></div>`).join("")}</div>`;
+  }
+
   // ---------- bring history back (rescue.py) ----------
 
   rescueCard() {
@@ -1673,7 +1740,7 @@ class DatabaseDoctorPanel extends HTMLElement {
   }
 
   overviewTab() {
-    return `${this.scoreCard()}${this.ring()}${this.cleaningCard()}${this.aiCard()}${this.suggestionCard()}${this.ratesCard()}${this.graph()}${this.healthCard()}${this.recentCard()}
+    return `${this.scoreCard()}${this.ring()}${this.cleaningCard()}${this.aiCard()}${this.suggestionCard()}${this.recommendCard()}${this.ratesCard()}${this.graph()}${this.healthCard()}${this.backupCard()}${this.recentCard()}
       <button class="link center-link" data-act="fresh"><ha-icon icon="mdi:refresh"></ha-icon> ${this.t("fresh")}</button>
       <clahen86-kofi class="span" name="Database Doctor" lang="${esc(this.lang)}"></clahen86-kofi>`;
   }
@@ -2243,6 +2310,19 @@ class DatabaseDoctorPanel extends HTMLElement {
         await this.ws("set_settings", { overrides: this.overrides });
         return { ...(await this.ws("set_rates", { levels })), undoable: true };
       }, (r) => this.t("ratesDone", { d: r.devices, s: r.signals }));
+    } else if (a === "recDo") {
+      const r = (this.data.recommend || [])[Number(d.i)];
+      if (!r) return;
+      this.run(async () => {
+        if (r.kind === "unprotect") await this.ws("set_settings", { protect: (this.settings.protect || []).filter((e) => e !== r.entity_id) });
+        return await this.ws("cleanup", { trim: [r.entity_id], keep_days: r.days, backup: false, repack: true, keep_rule: true });
+      }, () => this.t("recKeep", { d: r.days, name: r.name, n: this.bytes(r.bytes) }));
+    } else if (a === "recCopy") {
+      const r = (this.data.recommend || [])[Number(d.i)];
+      navigator.clipboard?.writeText(r.yaml + "\n");
+      this.copied = Number(d.i);
+      this.render();
+      setTimeout(() => { this.copied = false; this.render(); }, 2000);
     } else if (a === "rsOpen") {
       this.tab = "data";
       this.view = "tabs";

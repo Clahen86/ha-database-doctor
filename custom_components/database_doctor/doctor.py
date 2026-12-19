@@ -255,6 +255,9 @@ class Doctor:
                 entity["used_in"] = uses.get(entity["entity_id"], [])
                 # Its history is needed (a graph, Energy, a statistics helper, code that reads it) - or kept by the user.
                 entity["history_used"] = any(u.get("history") for u in entity["used_in"])
+                # how far back that history is read (the longest graph); None when something reads all of it
+                reads = [u for u in entity["used_in"] if u.get("history")]
+                entity["history_days"] = None if any(u.get("days") is None for u in reads) else max((u["days"] for u in reads), default=0)
                 entity["protected"] = entity["entity_id"] in protect
                 entity["keep_days"] = (self.settings.get("keep") or {}).get(entity["entity_id"])
             result["usage"] = seen
@@ -278,11 +281,67 @@ class Doctor:
             result["health"] = await health.async_health(self.hass, result["size"])
             result["cleaning"] = self._cleaning(self._all)
             result["suggestion"] = self._suggestion(result, set((result["cleaning"] or {}).get("targets", [])))
+            result["recommend"] = self._recommend(result, set((result["cleaning"] or {}).get("targets", [])) | set(result["suggestion"]["trim"]))
+            result["backup_parts"] = await self._async_backup_parts()
             result["entities"] = result["entities"][:200]
             result["at"] = time.time()
             self._cache = (time.time(), result)
             self._save()
             return result
+
+    async def _async_backup_parts(self) -> list[dict[str, Any]]:
+        """What makes the backup big (backupsize.py) - counted at most twice a day, it walks the whole folder."""
+        from . import backupsize
+
+        if time.time() - getattr(self, "_parts_at", 0) > 12 * 3600:
+            self._parts = await self.hass.async_add_executor_job(backupsize.breakdown, self.hass.config.config_dir)
+            self._parts_at = time.time()
+        return getattr(self, "_parts", [])
+
+    def _recommend(self, result: dict[str, Any], busy: set[str] = frozenset()) -> list[dict[str, Any]]:
+        """Advice the one-tap clean-up doesn't give, biggest saving first:
+        - keep: a busy entity whose history only graphs read - keep as many days as the longest graph shows (+2);
+        - unprotect: "Never touch" on an entity whose history nothing reads (set for something that is gone);
+        - keep_all: the recorder keeps more days than anything reads - fewer days for everything (a YAML line)."""
+        per_row = (result["size"] / result["rows"]) if result["size"] and result["rows"] else 300
+        try:
+            kd = int(get_instance(self.hass).keep_days)
+        except Exception:  # noqa: BLE001
+            kd = 10
+        out: list[dict[str, Any]] = []
+        need_all: int | None = 0
+        for e in result["entities"]:
+            if e["deleted"] or e["entity_id"] in busy or e.get("keep_days"):
+                continue
+            kept = lambda days: e["per_day"] * days * per_row  # noqa: E731 - what stays after keeping that many days
+            if e["protected"] and not e["history_used"] and e["bytes"] > kept(TRIM_KEEP_DAYS) + 20_000_000:
+                out.append({"kind": "unprotect", "entity_id": e["entity_id"], "name": e["name"],
+                            "bytes": round(e["bytes"] - kept(TRIM_KEEP_DAYS)), "days": TRIM_KEEP_DAYS})
+                continue
+            if e["history_used"]:
+                graphs_only = all(u["kind"] in ("graph", "energy") for u in e["used_in"] if u.get("history"))
+                days = e.get("history_days")
+                if need_all is not None:
+                    # Energy reads the hourly statistics: it never needs the detailed history
+                    own = [u.get("days") for u in e["used_in"] if u.get("history") and u["kind"] != "energy"]
+                    need_all = None if any(d is None for d in own) else max([need_all, *own])
+                if (graphs_only and days is not None and not e["protected"] and e["per_day"] >= BUSY_PER_DAY
+                        and not any(u["kind"] == "energy" for u in e["used_in"])):
+                    keep = max(days + 2, TRIM_KEEP_DAYS)
+                    if keep < kd and e["bytes"] - kept(keep) > 20_000_000:
+                        out.append({"kind": "keep", "entity_id": e["entity_id"], "name": e["name"], "days": keep,
+                                    "bytes": round(e["bytes"] - kept(keep)),
+                                    "why": sorted({u["name"] for u in e["used_in"] if u["kind"] == "graph"})[:3]})
+        if need_all is not None:
+            new = max(need_all + 2, 10)
+            if new < kd:
+                rest = sum(e["bytes"] for e in result["entities"] if not e.get("keep_days") and not e["deleted"])
+                saved = round(rest * (1 - new / kd))
+                if saved > 100_000_000:
+                    out.append({"kind": "keep_all", "days": new, "from": kd, "bytes": saved,
+                                "yaml": f"recorder:\n  purge_keep_days: {new}"})
+        out.sort(key=lambda x: -x["bytes"])
+        return out[:6]
 
     def _suggestion(self, result: dict[str, Any], busy: set[str] = frozenset()) -> dict[str, Any]:
         """The one-tap clean-up: data of deleted entities, and old history of busy entities nothing uses."""

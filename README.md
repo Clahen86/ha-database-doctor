@@ -54,6 +54,14 @@ Database Doctor reads how each entity is used, not just where its name appears: 
 - **How long details are kept**, per group: e.g. 3 days of second-by-second detail – graphs and hourly statistics always stay.
 - **Stop saving** an entity: Database Doctor never changes your YAML, so it collects the lines for `configuration.yaml` for you to copy.
 
+### Recommendations
+
+- **Days to keep, from what you look at:** a busy sensor that only graphs read keeps as many days as the longest graph shows, plus two – e.g. *"Keep 4 days of House power – saves 380 MB"*. Statistics graphs and Energy read the hourly statistics, which always stay.
+- **A forgotten "Never touch":** a sensor marked by hand whose history nothing reads any more (often for an app that is gone).
+- **Fewer days for everything:** when the recorder keeps more days than anything reads, the line for `configuration.yaml` with what it saves.
+- **Read from outside?** Programs that may read the history where it can't see what they read (a long-lived token in use, Grafana) are named, so you check before cleaning up.
+- **What makes the backup big:** the database and the biggest folders in the config folder, with what each is (log files, pictures, a cache, a code repository, old copies).
+
 ### Bring history back
 
 - **A database that broke:** Home Assistant puts it aside (`home-assistant_v2.db.corrupt.…`) and starts an empty one – the graphs and the energy dashboard start from nothing. The health check says so, and **Data → Bring history back** reads what can still be read from the broken file.
@@ -121,6 +129,14 @@ Spring og negative timer sættes til det normale for måleren med Home Assistant
 <p><img src="docs/panel-settings.png" alt="Indstillinger" width="300"></p>
 
 Profiler for hele huset eller niveau pr. gruppe og pr. enhed via Zigbee2MQTTs egen *throttle* – kun på enheder med rene sensorer. Lys, stik, knapper (også fjernbetjeninger med kun batteri- og signalsensorer), bevægelses- og dørsensorer sættes aldrig ned, og det, der bruges – også af en automation, selv om sensoren ikke gemmes – kommer aldrig under Normal. Nye enheder får det samme. Du vælger også, hvor længe detaljerne gemmes, mens grafer og timeværdier altid bliver.
+
+### Anbefalinger
+
+- **Antal dage ud fra det, du kigger på:** en travl sensor, som kun grafer læser, gemmer så mange dage, som den længste graf viser, plus to.
+- **Glemt "Rør aldrig":** en sensor markeret i hånden, som intet længere læser historikken for.
+- **Færre dage for det hele:** når recorderen gemmer flere dage, end noget læser – med linjen til configuration.yaml.
+- **Læst udefra?** Programmer, der måske læser historikken (et brugt token, Grafana), nævnes, så du tjekker først.
+- **Hvad gør backuppen stor:** databasen og de største mapper, med hvad de er (logfiler, billeder, cache, kode, gamle kopier).
 
 ### Hent historik tilbage
 

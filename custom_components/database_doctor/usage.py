@@ -34,40 +34,73 @@ HELPERS = HISTORY_HELPERS + (
 # YAML sensor platforms that read the recorder's history.
 HISTORY_PLATFORMS = ("statistics", "history_stats", "filter")
 # Where code outside Home Assistant usually lives, when Home Assistant can read it.
+OWN_APPS = ("energy_pilot", "heat_pilot")  # apps known to read only the hourly statistics and the value now
 OUTSIDE = ("appdaemon", "pyscript", "python_scripts", "node-red", "nodered", "netdaemon")
 OUTSIDE_FILES = (".py", ".json", ".yaml", ".yml", ".cs", ".js")
 HISTORY_CALL = re.compile(r"get_history|history/period|state_changes_during_period|statistics_during_period", re.I)
 MAX_FILES, MAX_FILE = 3000, 2_000_000
 
 
-def _add(uses: dict[str, list[dict[str, Any]]], entity_id: str, kind: str, name: str, history: bool = False) -> None:
+def _add(uses: dict[str, list[dict[str, Any]]], entity_id: str, kind: str, name: str, history: bool = False,
+         days: int | None = None) -> None:
+    """days: how far back the use reads the detailed history (a graph's span) - None when not known (all of it)."""
     found = uses.setdefault(entity_id, [])
     for u in found:
         if u["kind"] == kind and u["name"] == name:
+            if history:
+                u["days"] = None if (u["history"] and u.get("days") is None) or days is None else max(u.get("days") or 0, days)
             u["history"] = u["history"] or history
             return
-    found.append({"kind": kind, "name": name, "history": history})
+    found.append({"kind": kind, "name": name, "history": history, "days": days if history else 0})
+
+
+# Cards that draw long-term statistics (kept however short the detailed history is): they need none of it.
+STATISTIC_CARDS = ("statistics-graph", "statistic", "energy")
+
+
+def graph_days(card: dict[str, Any]) -> int | None:
+    """How many days of detailed history a graph card shows (rounded up); None when it can't be told."""
+    import math
+
+    kind = str(card.get("type", ""))
+    if any(s in kind for s in STATISTIC_CARDS):
+        return 0
+    if "apexcharts" in kind:
+        m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([hdw])", str(card.get("graph_span") or "24h").strip().lower())
+        if not m:
+            return None
+        hours = float(m[1]) * {"h": 1, "d": 24, "w": 168}[m[2]]
+    elif any(g in kind for g in ("history-graph", "sensor", "mini-graph")):
+        try:
+            hours = float(card.get("hours_to_show") or 24)
+        except (TypeError, ValueError):
+            return None
+    else:
+        return None
+    return max(1, math.ceil(hours / 24))
 
 
 def _ids(value: Any) -> set[str]:
     return set(ID.findall(json.dumps(value, default=str).lower()))
 
 
-def _walk_cards(node: Any, title: str, uses: dict[str, list[dict[str, Any]]], graph: bool = False) -> None:
+def _walk_cards(node: Any, title: str, uses: dict[str, list[dict[str, Any]]], graph: bool = False,
+                days: int | None = None) -> None:
     if isinstance(node, dict):
         card = str(node.get("type", ""))
-        graph = graph or any(g in card for g in GRAPH_CARDS)
+        if any(g in card for g in GRAPH_CARDS):
+            graph, days = True, graph_days(node)
         for key, value in node.items():
             if isinstance(value, str) and key in ("entity", "entity_id", "statistic"):
-                _add(uses, value.lower(), "graph" if graph else "dashboard", title, graph)
+                _add(uses, value.lower(), "graph" if graph else "dashboard", title, graph, days)
             else:
-                _walk_cards(value, title, uses, graph)
+                _walk_cards(value, title, uses, graph, days)
     elif isinstance(node, list):
         for item in node:
             if isinstance(item, str) and ID.fullmatch(item.lower()):
-                _add(uses, item.lower(), "graph" if graph else "dashboard", title, graph)
+                _add(uses, item.lower(), "graph" if graph else "dashboard", title, graph, days)
             else:
-                _walk_cards(item, title, uses, graph)
+                _walk_cards(item, title, uses, graph, days)
     elif isinstance(node, str) and "{{" in node:
         for entity_id in ID.findall(node.lower()):
             _add(uses, entity_id, "dashboard", title)
@@ -325,9 +358,31 @@ async def async_uses(hass: HomeAssistant) -> tuple[dict[str, list[dict[str, Any]
     names = _app_names(hass)
     for entity_id, folders in apps.items():
         for folder in sorted(folders):
-            _add(uses, entity_id, "outside", f"App: {names.get(folder) or folder}", True)
+            # Energy Pilot and Heat Pilot read the hourly statistics and the value now - never old detailed history
+            own = any(k in folder for k in OWN_APPS)
+            _add(uses, entity_id, "outside", f"App: {names.get(folder) or folder}", not own)
     unseen = await async_addons_without_access(hass, roots)
-    return uses, {"unseen_addons": unseen, "outside_read": [os.path.basename(r) for r in roots]}
+    return uses, {"unseen_addons": unseen, "outside_read": [os.path.basename(r) for r in roots], "external": external_readers(hass)}
+
+
+def external_readers(hass: HomeAssistant) -> list[str]:
+    """Programs outside Home Assistant that may read its history, where it can't see what they read: a long-lived
+    access token used in the last 30 days (by the name it was given), and Grafana (it can read the database itself)."""
+    import time
+
+    out: list[str] = []
+    try:
+        from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
+
+        for user in hass.auth._store._users.values():  # noqa: SLF001 - no public list of tokens
+            for token in user.refresh_tokens.values():
+                used = token.last_used_at.timestamp() if token.last_used_at else 0
+                if token.token_type == TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN and time.time() - used < 30 * 86400:
+                    out.append(token.client_name or "?")
+    except Exception:  # noqa: BLE001 - the token store's inside can change: then nothing is said
+        pass
+    out += [n for s, n in _app_names(hass).items() if "grafana" in s.lower()]
+    return sorted(set(out))
 
 
 def energy_ids(uses: dict[str, list[dict[str, Any]]]) -> set[str]:

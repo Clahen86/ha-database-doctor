@@ -6,6 +6,12 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.17.0 – 2026-12-19
+- Recommendations: how many days to keep a busy sensor from what your graphs show, a forgotten "Never touch", and fewer days for everything when nothing reads that far back (the YAML line to copy)
+- Programs that may read the history from outside Home Assistant (a long-lived token in use, Grafana) are named before you clean up
+- What makes the backup big: the database and the biggest folders, with what each is
+- Energy Pilot's and Heat Pilot's settings no longer keep a sensor's old history: they read the hourly statistics
+
 ## 0.16.0 – 2026-12-19
 - Bring history back: from a database that broke, a backup, or the old database after a move - the hourly statistics behind long graphs and the energy dashboard, only hours that are missing, with meters joined without a jump. A backup is taken first
 - A clean-up that is stuck is found by the health check, and "Clean up now" starts Home Assistant's own clean-up again
