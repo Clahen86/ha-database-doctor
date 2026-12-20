@@ -427,3 +427,25 @@ def test_appliance_runs_are_not_spikes() -> None:
     rows[400]["change"] = 250.0  # the meter's whole total, once
     spikes = [i for i in _issues("sensor.washing_machine_energy", rows, "kWh") if i["kind"] == "spike"]
     assert [i["start"] for i in spikes] == [rows[400]["start"]]
+
+
+async def test_a_busy_sensor_doesnt_keep_the_cleanup_running(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    """15 hours after the start a busy sensor has written its rows again: the clean-up is done, not stuck at 94 %."""
+    import time
+
+    t0 = time.time() - 15 * 3600
+    doctor.history.append({"id": "x", "kind": "cleanup", "at": t0, "deleted": [], "trim": ["sensor.load"], "keep_days": 7,
+                           "rows_before": 735375, "rows_after": 103985, "finished": False, "repack": False})
+    ents = {"sensor.load": {"rows": 113000, "per_day": 14855}}
+    assert doctor._cleaning(ents) is None and doctor.history[-1]["finished"]
+
+
+async def test_a_cleanup_with_no_fewer_rows_for_two_hours_is_done(recorder_mock, hass: HomeAssistant, doctor) -> None:
+    import time
+
+    doctor.history.append({"id": "y", "kind": "cleanup", "at": time.time() - 4 * 3600, "deleted": [], "trim": ["sensor.a"],
+                           "keep_days": 7, "rows_before": 100000, "rows_after": 1000, "finished": False, "repack": False})
+    ents = {"sensor.a": {"rows": 60000, "per_day": 100}}
+    assert doctor._cleaning(ents) is not None  # still going
+    doctor.history[-1]["low_at"] -= 3 * 3600  # 3 hours without fewer rows
+    assert doctor._cleaning(ents) is None and doctor.history[-1]["finished"]

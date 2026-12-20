@@ -685,10 +685,20 @@ class Doctor:
         # One picture for all clean-ups still running.
         targets = sorted({e for r in open_ for e in r["deleted"] + r["trim"]})
         before = sum(r["rows_before"] for r in open_)
-        after = sum(r["rows_after"] for r in open_)
+        # The kept entities go on writing while the recorder works: what they wrote since the start is kept too, or a
+        # busy sensor (15,000 rows a day) keeps the clean-up "running" for ever
+        t = time.time()
+        after = sum(r["rows_after"] + sum(entities.get(e, {}).get("per_day", 0) for e in r["trim"]) * (t - r["at"]) / 86400
+                    for r in open_)
         now = sum(entities.get(e, {}).get("rows", 0) for e in targets)
         progress = min(1.0, max(0.0, (before - now) / max(1, before - after)))
-        if progress >= 0.97 or now <= after * 1.05:
+        # No fewer rows for 2 hours: the recorder is done with it, whatever the count says
+        last = open_[-1]
+        if now < last.get("low", float("inf")):
+            last["low"], last["low_at"] = now, t
+            self._save()
+        stalled = t - last.get("low_at", t) > 2 * 3600
+        if progress >= 0.97 or now <= after * 1.05 or stalled:
             for r in open_:
                 r["finished"] = True
                 r["rows_removed"] = max(0, r["rows_before"] - sum(entities.get(e, {}).get("rows", 0) for e in r["deleted"] + r["trim"]))

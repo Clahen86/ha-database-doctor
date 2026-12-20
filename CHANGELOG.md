@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.17.2 – 2026-12-20
+- Fix: a clean-up could stay "cleaning up" for up to two days. Busy sensors go on writing while the recorder works, so the count never reached the goal. The rows written since the start are now counted in, and a clean-up with no fewer rows for 2 hours is done
+
 ## 0.17.1 – 2026-12-19
 - "Get help" reports now include the Home Assistant version and what Database Doctor has done the last weeks (kinds and numbers only, never names), so questions can be answered
 - Fixing a statistics warning is now shown under recent actions
