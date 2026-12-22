@@ -16,7 +16,7 @@ from .doctor import Doctor
 @callback
 def async_setup(hass: HomeAssistant) -> None:
     for command in (ws_overview, ws_fix_energy, ws_cleanup, ws_history, ws_undo, ws_rates, ws_set_rates, ws_explain, ws_settings, ws_energy_extra, ws_fix_validation, ws_add_to_energy, ws_set_settings, ws_backup, ws_stop_saving, ws_repack,
-                    ws_rescue_sources, ws_rescue_scan, ws_rescue_bring, ws_rescue_status, ws_purge_now, ws_move_info):
+                    ws_rescue_sources, ws_rescue_scan, ws_rescue_bring, ws_rescue_status, ws_purge_now, ws_move_info, ws_disk, ws_disk_action):
         websocket_api.async_register_command(hass, command)
 
 
@@ -154,6 +154,7 @@ def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Optional("keep"): {str: vol.Any(None, vol.All(int, vol.Range(min=1, max=365)))},
         vol.Optional("notify_energy"): bool,
         vol.Optional("weekly_report"): bool,
+        vol.Optional("notify_disk"): bool,
     }
 )
 @websocket_api.require_admin
@@ -304,3 +305,33 @@ def ws_move_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     engine = "sqlite" if url.startswith("sqlite") else "mariadb" if url.startswith("mysql") else "postgresql" if url.startswith("postgres") else "other"
     mariadb = any(s.entity_id.startswith("update.mariadb") for s in hass.states.async_all("update"))
     connection.send_result(msg["id"], {"engine": engine, "mariadb_addon": mariadb})
+
+
+# ---------- the whole disk (disk.py) ----------
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/disk", vol.Optional("fresh", default=False): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_disk(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (doctor := _doctor(hass)) is None:
+        return _not_loaded(connection, msg)
+    connection.send_result(msg["id"], await doctor.async_disk(msg["fresh"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/disk_action",
+    vol.Required("action"): vol.In(["restart_app", "clear", "keep_copies", "delete_backup"]),
+    vol.Optional("target"): str,
+    vol.Optional("kinds", default=[]): [vol.In(["tts", "logs"])],
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_disk_action(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (doctor := _doctor(hass)) is None:
+        return _not_loaded(connection, msg)
+    try:
+        connection.send_result(msg["id"], await doctor.async_disk_action(msg["action"], msg.get("target"), msg["kinds"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+    except Exception as err:  # noqa: BLE001 - the Supervisor or backup manager said no: shown in the panel
+        connection.send_error(msg["id"], "failed", str(err)[:200])

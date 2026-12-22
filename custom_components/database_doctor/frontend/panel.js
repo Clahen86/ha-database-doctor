@@ -1292,6 +1292,107 @@ const REC = {
     bkKind: { logs: "fichiers journaux", images: "images", cache: "un cache – se reconstruit tout seul", git: "un dépôt de code", copies: "vieilles copies", other: "" } },
 };
 for (const [l, v] of Object.entries(REC)) Object.assign(TEXT[l], v);
+// The Disk tab (disk.py): the whole disk, what grew, the backups and junk in the config folder.
+const DISK = {
+  en: { tabDisk: "Disk", dkTitle: "The whole disk", dkUsed: "{u} of {t} used · {f} free",
+    dkParts: { system: "System and the apps’ programs", apps: "The apps’ own data", backup: "Backups", homeassistant: "Home Assistant", media: "Media", share: "Share", free: "Free" },
+    dkNoSup: "Only Home Assistant OS tells what the disk is used for. Free: {f} of {t}.", dkApps: "Biggest apps",
+    dkGrowSystem: "System has grown {n} since {d}", dkGrowSystemWhy: "This is often temporary files inside an app – a terminal, a code or build tool. Home Assistant can’t look inside apps, but restarting the app you used clears them. Its own settings and data stay.",
+    dkGrowApp: "{name} takes {n} more than on {d}", dkGrowAppWhy: "This is the app’s own data – look in the app for what it keeps.",
+    dkRestart: "Restart", dkRestartAsk: "Restart {name}? Anything open in it closes.", dkRestarted: "{name} is restarting – count again in a minute.",
+    dkBackups: "Backups", dkBkSummary: "{n} backups · {b} on this disk", dkBkNone: "No backups yet.",
+    dkOnlyHere: "All backups are on this disk. If it breaks, they are gone too – add a place outside (Home Assistant Cloud, Google Drive, a NAS …).",
+    dkKeepAll: "All {n} automatic backups are kept. Keeping the newest 3 frees {b}.", dkKeep3: "Keep 3", dkKept: "The newest 3 automatic backups are kept from now on.",
+    dkOldManual: "Made by hand more than 30 days ago – never removed by itself:", dkDelete: "Delete", dkDeleteAsk: "Delete the backup “{name}” from {d}? It can’t be brought back.", dkDeleted: "Backup deleted.",
+    dkSettings: "Backup settings", dkJunk: "Safe to remove in the config folder", dkJunkNone: "Nothing to remove.",
+    dkJunkKind: { tts: "Spoken messages kept for reuse – made again when needed", logs: "Old log files", copies: "Old copies (.bak) – yours to decide, not removed here" },
+    dkFiles: "{n} files", dkClear: "Remove", dkCleared: "{n} freed.", dkFresh: "Count again", dkCounting: "Counting the disk …",
+    notifyDisk: "Tell me when the disk suddenly fills", recDisk: "Disk: {a}",
+    dkAct: { restart_app: "app restarted", clear: "files removed", keep_copies: "keep 3 backups", delete_backup: "backup deleted" },
+    actDisk: "The disk: {n} more than lately" },
+  da: { tabDisk: "Disk", dkTitle: "Hele disken", dkUsed: "{u} af {t} brugt · {f} ledigt",
+    dkParts: { system: "System og apps’ programmer", apps: "Apps’ egne data", backup: "Backups", homeassistant: "Home Assistant", media: "Medier", share: "Share", free: "Ledigt" },
+    dkNoSup: "Kun Home Assistant OS fortæller, hvad disken bruges til. Ledigt: {f} af {t}.", dkApps: "Største apps",
+    dkGrowSystem: "System er vokset {n} siden {d}", dkGrowSystemWhy: "Det er tit midlertidige filer inde i en app – en terminal, et kode- eller byggeværktøj. Home Assistant kan ikke se ind i apps, men en genstart af den app, du brugte, rydder dem. Dens egne indstillinger og data bliver.",
+    dkGrowApp: "{name} fylder {n} mere end {d}", dkGrowAppWhy: "Det er appens egne data – se i appen, hvad den gemmer.",
+    dkRestart: "Genstart", dkRestartAsk: "Genstart {name}? Det, der er åbent i den, lukkes.", dkRestarted: "{name} genstarter – tæl igen om et minut.",
+    dkBackups: "Backups", dkBkSummary: "{n} backups · {b} på denne disk", dkBkNone: "Ingen backups endnu.",
+    dkOnlyHere: "Alle backups ligger på denne disk. Går den i stykker, er de også væk – tilføj et sted udenfor (Home Assistant Cloud, Google Drev, en NAS …).",
+    dkKeepAll: "Alle {n} automatiske backups gemmes. Gem kun de 3 nyeste, så frigøres {b}.", dkKeep3: "Gem 3", dkKept: "De 3 nyeste automatiske backups gemmes fra nu af.",
+    dkOldManual: "Lavet i hånden for over 30 dage siden – fjernes aldrig af sig selv:", dkDelete: "Slet", dkDeleteAsk: "Slet backuppen “{name}” fra {d}? Den kan ikke hentes tilbage.", dkDeleted: "Backuppen er slettet.",
+    dkSettings: "Backup-indstillinger", dkJunk: "Kan roligt fjernes i config-mappen", dkJunkNone: "Intet at fjerne.",
+    dkJunkKind: { tts: "Indtalte beskeder gemt til genbrug – laves igen, når de skal bruges", logs: "Gamle logfiler", copies: "Gamle kopier (.bak) – dine egne, fjernes ikke herfra" },
+    dkFiles: "{n} filer", dkClear: "Fjern", dkCleared: "{n} frigjort.", dkFresh: "Tæl igen", dkCounting: "Tæller disken …",
+    notifyDisk: "Giv besked, når disken pludselig fyldes", recDisk: "Disk: {a}",
+    dkAct: { restart_app: "app genstartet", clear: "filer fjernet", keep_copies: "gem 3 backups", delete_backup: "backup slettet" },
+    actDisk: "Disken: {n} mere end for nylig" },
+  de: { tabDisk: "Speicher", dkTitle: "Der ganze Speicher", dkUsed: "{u} von {t} belegt · {f} frei",
+    dkParts: { system: "System und Programme der Apps", apps: "Eigene Daten der Apps", backup: "Backups", homeassistant: "Home Assistant", media: "Medien", share: "Share", free: "Frei" },
+    dkNoSup: "Nur Home Assistant OS sagt, wofür der Speicher genutzt wird. Frei: {f} von {t}.", dkApps: "Größte Apps",
+    dkGrowSystem: "System ist seit {d} um {n} gewachsen", dkGrowSystemWhy: "Oft sind das temporäre Dateien in einer App – ein Terminal, ein Code- oder Build-Werkzeug. Home Assistant kann nicht in Apps schauen, aber ein Neustart der benutzten App räumt sie weg. Ihre Einstellungen und Daten bleiben.",
+    dkGrowApp: "{name} belegt {n} mehr als am {d}", dkGrowAppWhy: "Das sind die eigenen Daten der App – schau in der App, was sie speichert.",
+    dkRestart: "Neu starten", dkRestartAsk: "{name} neu starten? Was darin offen ist, wird geschlossen.", dkRestarted: "{name} startet neu – in einer Minute neu zählen.",
+    dkBackups: "Backups", dkBkSummary: "{n} Backups · {b} auf diesem Speicher", dkBkNone: "Noch keine Backups.",
+    dkOnlyHere: "Alle Backups liegen auf diesem Speicher. Geht er kaputt, sind sie auch weg – füge einen Ort außerhalb hinzu (Home Assistant Cloud, Google Drive, ein NAS …).",
+    dkKeepAll: "Alle {n} automatischen Backups werden behalten. Nur die 3 neuesten zu behalten gibt {b} frei.", dkKeep3: "3 behalten", dkKept: "Ab jetzt werden die 3 neuesten automatischen Backups behalten.",
+    dkOldManual: "Von Hand vor über 30 Tagen erstellt – wird nie von selbst entfernt:", dkDelete: "Löschen", dkDeleteAsk: "Backup „{name}“ vom {d} löschen? Es kann nicht zurückgeholt werden.", dkDeleted: "Backup gelöscht.",
+    dkSettings: "Backup-Einstellungen", dkJunk: "Sicher entfernbar im Config-Ordner", dkJunkNone: "Nichts zu entfernen.",
+    dkJunkKind: { tts: "Gesprochene Nachrichten zur Wiederverwendung – werden bei Bedarf neu erstellt", logs: "Alte Logdateien", copies: "Alte Kopien (.bak) – deine Entscheidung, hier nicht entfernt" },
+    dkFiles: "{n} Dateien", dkClear: "Entfernen", dkCleared: "{n} freigegeben.", dkFresh: "Neu zählen", dkCounting: "Speicher wird gezählt …",
+    notifyDisk: "Benachrichtigen, wenn sich der Speicher plötzlich füllt", recDisk: "Speicher: {a}",
+    dkAct: { restart_app: "App neu gestartet", clear: "Dateien entfernt", keep_copies: "3 Backups behalten", delete_backup: "Backup gelöscht" },
+    actDisk: "Speicher: {n} mehr als zuletzt" },
+  sv: { tabDisk: "Disk", dkTitle: "Hela disken", dkUsed: "{u} av {t} använt · {f} ledigt",
+    dkParts: { system: "System och apparnas program", apps: "Apparnas egna data", backup: "Säkerhetskopior", homeassistant: "Home Assistant", media: "Media", share: "Share", free: "Ledigt" },
+    dkNoSup: "Bara Home Assistant OS berättar vad disken används till. Ledigt: {f} av {t}.", dkApps: "Största apparna",
+    dkGrowSystem: "System har vuxit {n} sedan {d}", dkGrowSystemWhy: "Ofta är det tillfälliga filer i en app – en terminal, ett kod- eller byggverktyg. Home Assistant kan inte titta in i appar, men en omstart av appen du använde rensar dem. Dess egna inställningar och data blir kvar.",
+    dkGrowApp: "{name} tar {n} mer än {d}", dkGrowAppWhy: "Det är appens egna data – titta i appen på vad den sparar.",
+    dkRestart: "Starta om", dkRestartAsk: "Starta om {name}? Det som är öppet i den stängs.", dkRestarted: "{name} startar om – räkna igen om en minut.",
+    dkBackups: "Säkerhetskopior", dkBkSummary: "{n} säkerhetskopior · {b} på den här disken", dkBkNone: "Inga säkerhetskopior ännu.",
+    dkOnlyHere: "Alla säkerhetskopior ligger på den här disken. Går den sönder försvinner de också – lägg till en plats utanför (Home Assistant Cloud, Google Drive, en NAS …).",
+    dkKeepAll: "Alla {n} automatiska säkerhetskopior sparas. Att bara spara de 3 nyaste frigör {b}.", dkKeep3: "Spara 3", dkKept: "De 3 nyaste automatiska säkerhetskopiorna sparas från och med nu.",
+    dkOldManual: "Gjord för hand för mer än 30 dagar sedan – tas aldrig bort av sig själv:", dkDelete: "Radera", dkDeleteAsk: "Radera säkerhetskopian ”{name}” från {d}? Den kan inte hämtas tillbaka.", dkDeleted: "Säkerhetskopian är raderad.",
+    dkSettings: "Inställningar för säkerhetskopior", dkJunk: "Kan tas bort i config-mappen", dkJunkNone: "Inget att ta bort.",
+    dkJunkKind: { tts: "Upplästa meddelanden sparade för återanvändning – görs om vid behov", logs: "Gamla loggfiler", copies: "Gamla kopior (.bak) – ditt beslut, tas inte bort här" },
+    dkFiles: "{n} filer", dkClear: "Ta bort", dkCleared: "{n} frigjort.", dkFresh: "Räkna igen", dkCounting: "Räknar disken …",
+    notifyDisk: "Meddela mig när disken plötsligt fylls", recDisk: "Disk: {a}",
+    dkAct: { restart_app: "app omstartad", clear: "filer borttagna", keep_copies: "spara 3 säkerhetskopior", delete_backup: "säkerhetskopia raderad" },
+    actDisk: "Disken: {n} mer än nyligen" },
+  nl: { tabDisk: "Schijf", dkTitle: "De hele schijf", dkUsed: "{u} van {t} gebruikt · {f} vrij",
+    dkParts: { system: "Systeem en programma’s van apps", apps: "Eigen data van apps", backup: "Back-ups", homeassistant: "Home Assistant", media: "Media", share: "Share", free: "Vrij" },
+    dkNoSup: "Alleen Home Assistant OS vertelt waarvoor de schijf gebruikt wordt. Vrij: {f} van {t}.", dkApps: "Grootste apps",
+    dkGrowSystem: "Systeem is sinds {d} {n} gegroeid", dkGrowSystemWhy: "Vaak zijn dat tijdelijke bestanden in een app – een terminal, een code- of bouwtool. Home Assistant kan niet in apps kijken, maar een herstart van de app die je gebruikte ruimt ze op. Eigen instellingen en data blijven.",
+    dkGrowApp: "{name} neemt {n} meer in dan op {d}", dkGrowAppWhy: "Dit is de eigen data van de app – kijk in de app wat hij bewaart.",
+    dkRestart: "Herstarten", dkRestartAsk: "{name} herstarten? Wat erin open staat, wordt gesloten.", dkRestarted: "{name} herstart – tel over een minuut opnieuw.",
+    dkBackups: "Back-ups", dkBkSummary: "{n} back-ups · {b} op deze schijf", dkBkNone: "Nog geen back-ups.",
+    dkOnlyHere: "Alle back-ups staan op deze schijf. Gaat die kapot, dan zijn ze ook weg – voeg een plek buiten toe (Home Assistant Cloud, Google Drive, een NAS …).",
+    dkKeepAll: "Alle {n} automatische back-ups worden bewaard. Alleen de 3 nieuwste bewaren maakt {b} vrij.", dkKeep3: "3 bewaren", dkKept: "Vanaf nu worden de 3 nieuwste automatische back-ups bewaard.",
+    dkOldManual: "Met de hand gemaakt, meer dan 30 dagen geleden – wordt nooit vanzelf verwijderd:", dkDelete: "Verwijderen", dkDeleteAsk: "Back-up „{name}” van {d} verwijderen? Hij komt niet terug.", dkDeleted: "Back-up verwijderd.",
+    dkSettings: "Back-upinstellingen", dkJunk: "Veilig te verwijderen in de config-map", dkJunkNone: "Niets te verwijderen.",
+    dkJunkKind: { tts: "Uitgesproken berichten bewaard voor hergebruik – worden opnieuw gemaakt als nodig", logs: "Oude logbestanden", copies: "Oude kopieën (.bak) – jouw keuze, hier niet verwijderd" },
+    dkFiles: "{n} bestanden", dkClear: "Verwijderen", dkCleared: "{n} vrijgemaakt.", dkFresh: "Opnieuw tellen", dkCounting: "Schijf wordt geteld …",
+    notifyDisk: "Meld het als de schijf plotseling volloopt", recDisk: "Schijf: {a}",
+    dkAct: { restart_app: "app herstart", clear: "bestanden verwijderd", keep_copies: "3 back-ups bewaren", delete_backup: "back-up verwijderd" },
+    actDisk: "De schijf: {n} meer dan laatst" },
+  fr: { tabDisk: "Disque", dkTitle: "Tout le disque", dkUsed: "{u} sur {t} utilisés · {f} libres",
+    dkParts: { system: "Système et programmes des apps", apps: "Données des apps", backup: "Sauvegardes", homeassistant: "Home Assistant", media: "Médias", share: "Share", free: "Libre" },
+    dkNoSup: "Seul Home Assistant OS dit à quoi sert le disque. Libre : {f} sur {t}.", dkApps: "Plus grosses apps",
+    dkGrowSystem: "Système a grandi de {n} depuis le {d}", dkGrowSystemWhy: "Ce sont souvent des fichiers temporaires dans une app – un terminal, un outil de code ou de compilation. Home Assistant ne voit pas dans les apps, mais redémarrer l’app utilisée les efface. Ses réglages et données restent.",
+    dkGrowApp: "{name} prend {n} de plus que le {d}", dkGrowAppWhy: "Ce sont les données de l’app – regardez dans l’app ce qu’elle garde.",
+    dkRestart: "Redémarrer", dkRestartAsk: "Redémarrer {name} ? Ce qui y est ouvert sera fermé.", dkRestarted: "{name} redémarre – recomptez dans une minute.",
+    dkBackups: "Sauvegardes", dkBkSummary: "{n} sauvegardes · {b} sur ce disque", dkBkNone: "Pas encore de sauvegarde.",
+    dkOnlyHere: "Toutes les sauvegardes sont sur ce disque. S’il casse, elles partent aussi – ajoutez un endroit extérieur (Home Assistant Cloud, Google Drive, un NAS …).",
+    dkKeepAll: "Les {n} sauvegardes automatiques sont toutes gardées. Ne garder que les 3 plus récentes libère {b}.", dkKeep3: "Garder 3", dkKept: "Les 3 sauvegardes automatiques les plus récentes sont gardées désormais.",
+    dkOldManual: "Faites à la main il y a plus de 30 jours – jamais supprimées toutes seules :", dkDelete: "Supprimer", dkDeleteAsk: "Supprimer la sauvegarde « {name} » du {d} ? Elle ne pourra pas être récupérée.", dkDeleted: "Sauvegarde supprimée.",
+    dkSettings: "Réglages des sauvegardes", dkJunk: "À supprimer sans risque dans le dossier config", dkJunkNone: "Rien à supprimer.",
+    dkJunkKind: { tts: "Messages parlés gardés pour être réutilisés – refaits au besoin", logs: "Anciens journaux", copies: "Anciennes copies (.bak) – à vous de voir, pas supprimées ici" },
+    dkFiles: "{n} fichiers", dkClear: "Supprimer", dkCleared: "{n} libérés.", dkFresh: "Recompter", dkCounting: "Comptage du disque …",
+    notifyDisk: "Me prévenir quand le disque se remplit soudain", recDisk: "Disque : {a}",
+    dkAct: { restart_app: "app redémarrée", clear: "fichiers supprimés", keep_copies: "garder 3 sauvegardes", delete_backup: "sauvegarde supprimée" },
+    actDisk: "Le disque : {n} de plus que récemment" },
+};
+for (const [l, v] of Object.entries(DISK)) { const { tabDisk, ...rest } = v; Object.assign(TEXT[l], rest); TEXT[l].tabs = { ...TEXT[l].tabs, disk: tabDisk }; }
+const DISK_COLORS = { homeassistant: "#0b6fa4", apps: "#8b5cf6", system: "#94a3b8", backup: "#f59e0b", media: "#22a06b", share: "#14b8a6" };
 for (const [l, v] of Object.entries(RS)) { const { hi, ...rest } = v; Object.assign(TEXT[l], rest); TEXT[l].healthItems = { ...(TEXT[l].healthItems || {}), ...hi }; }
 const LOCALE = { en: "en-GB", da: "da-DK", de: "de-DE", sv: "sv-SE", nl: "nl-NL", fr: "fr-FR" };
 const COLORS = { sensors: "#0b6fa4", energy: "#f59e0b", lights: "#22a06b", signals: "#8b5cf6", other: "#94a3b8" };
@@ -1409,6 +1510,7 @@ class DatabaseDoctorPanel extends HTMLElement {
       this.extra = extra;
       this.rates = rates;
       this.followCleaning();
+      if (!this.disk) this.ws("disk").then((r) => { this.disk = r; this.render(); }).catch(() => {});
       if (rates) this.choice = { ...(rates.chosen || {}) };
       this.render();
     } catch (e) {
@@ -1504,6 +1606,8 @@ class DatabaseDoctorPanel extends HTMLElement {
     if (save > 1e7 && !d.cleaning) todo.push({ icon: "mdi:broom", text: this.t("actClean", { n: this.bytes(save) }), act: "clean", tone: "blue" });
     if (rates > 1e7) todo.push({ icon: "mdi:timer-sand", text: this.t("actRates", { n: this.bytes(rates) }), act: "tab", tab: "settings", tone: "amber" });
     if (vgroups) todo.push({ icon: "mdi:chart-box-outline", text: this.t("actValidation"), act: "tab", tab: "energy", tone: "amber" });
+    const grew = Math.max(0, ...(this.disk?.growth || []).map((g) => g.bytes));
+    if (grew) todo.push({ icon: "mdi:harddisk", text: this.t("actDisk", { n: this.bytes(grew) }), act: "tab", tab: "disk", tone: "amber" });
     const grade = score >= 90 ? "great" : score >= 75 ? "good" : score >= 50 ? "fair" : "poor";
     return { score, grade, todo: todo.slice(0, 3) };
   }
@@ -1721,6 +1825,7 @@ class DatabaseDoctorPanel extends HTMLElement {
       stats: () => this.t("recStats", { n: r.fixed }),
       filter: () => this.t("recFilter", { n: r.entities.length }),
       cleanup: () => this.t("recClean", { n: r.deleted.length + r.trim.length }),
+      disk: () => this.t("recDisk", { a: this.t(`dkAct.${r.action}`) }),
     }[r.kind] || (() => r.kind))();
     const extra = (r) => {
       if (r.kind !== "cleanup") return "";
@@ -1732,7 +1837,8 @@ class DatabaseDoctorPanel extends HTMLElement {
       else if (r.saved) bits.push(this.t("recSmaller", { n: this.bytes(r.saved) }));
       return bits.length ? ` · ${esc(bits.join(" · "))}` : "";
     };
-    const action = (r) => r.kind !== "cleanup" && r.kind !== "stats"
+    const action = (r) => r.kind === "disk" ? ""
+      : r.kind !== "cleanup" && r.kind !== "stats"
       ? (r.undone ? `<span class="muted small">${this.t("undone")}</span>` : `<button class="soft" data-act="undo" data-id="${r.id}">${this.t("undo")}</button>`)
       : r.finished && !r.repacking && !r.saved && (!r.repack_skipped || r.repack_skipped === "engine") ? `<button class="soft" data-act="repackNow" data-id="${r.id}">${this.t("repackNow")}</button>` : "";
     const row = (r) => `<div class="irow"><div class="grow"><div class="name">${esc(label(r))}</div>
@@ -1948,6 +2054,72 @@ class DatabaseDoctorPanel extends HTMLElement {
       <div class="actions"><button class="primary" data-act="applyRates">${this.t("applyRates")}</button></div>`;
   }
 
+  // ---------- the whole disk (disk.py) ----------
+
+  diskTab() {
+    const k = this.disk;
+    if (!k && this.diskError) return `<div class="card"><p class="red">${esc(this.diskError)}</p><button class="soft" data-act="dkFresh">${this.t("dkFresh")}</button></div>`;
+    if (!k) {
+      if (!this.diskLoading) this.diskLoad();
+      return `<div class="card working"><div class="spinner"></div><b>${this.t("dkCounting")}</b></div>`;
+    }
+    const date = (v) => v ? new Date(v.length === 10 ? `${v}T12:00:00` : v).toLocaleDateString(LOCALE[this.lang], { day: "numeric", month: "short" }) : "";
+    const u = k.usage;
+    let top;
+    if (u) {
+      const total = u.total || k.total;
+      const parts = Object.entries(u.parts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+      const free = Math.max(0, total - u.used);
+      top = `<div class="card"><div class="head"><b>${this.t("dkTitle")}</b></div>
+        <p class="muted small">${esc(this.t("dkUsed", { u: this.bytes(u.used), t: this.bytes(total), f: this.bytes(free) }))}</p>
+        <div class="bar big dstack">${parts.map(([key, n]) => `<div style="width:${(n / total) * 100}%;background:${DISK_COLORS[key] || "#64748b"}"></div>`).join("")}</div>
+        ${parts.map(([key, n]) => `<div class="drow"><span class="dot" style="background:${DISK_COLORS[key] || "#64748b"}"></span><span class="grow">${esc(this.t(`dkParts.${key}`) || key)}</span><span class="nowrap">${this.bytes(n)}</span></div>`).join("")}
+        <div class="drow"><span class="dot" style="background:var(--secondary-background-color,#eef1f4)"></span><span class="grow">${this.t("dkParts.free")}</span><span class="nowrap">${this.bytes(free)}</span></div></div>`;
+    } else {
+      top = `<div class="card"><div class="head"><b>${this.t("dkTitle")}</b></div><p class="small">${esc(this.t("dkNoSup", { f: this.bytes(k.free), t: this.bytes(k.total) }))}</p></div>`;
+    }
+    const grow = (k.growth || []).map((g) => {
+      const title = g.kind === "system" ? this.t("dkGrowSystem", { n: this.bytes(g.bytes), d: date(g.since) }) : this.t("dkGrowApp", { name: g.name, n: this.bytes(g.bytes), d: date(g.since) });
+      const apps = g.kind === "system" ? (u?.running || []).map((a) => `<div class="drow"><span class="grow">${esc(a.name)}</span><button class="soft" data-act="dkRestart" data-slug="${esc(a.slug)}" data-name="${esc(a.name)}">${this.t("dkRestart")}</button></div>`).join("") : "";
+      return `<div class="card"><div class="hrow warn"><ha-icon icon="mdi:alert"></ha-icon><div class="grow"><b>${esc(title)}</b>
+        <div class="small muted">${esc(this.t(g.kind === "system" ? "dkGrowSystemWhy" : "dkGrowAppWhy"))}</div></div></div>${apps}</div>`;
+    }).join("");
+    const appsCard = u?.apps?.length ? `<div class="card"><div class="head"><b>${this.t("dkApps")}</b></div>
+      ${u.apps.filter((a) => a.bytes >= 1e7).map((a) => `<div class="drow"><span class="grow">${esc(a.name)}</span><span class="nowrap">${this.bytes(a.bytes)}</span></div>`).join("")}</div>` : "";
+    const b = k.backups;
+    let bk = "";
+    if (b) {
+      const f = Object.fromEntries((b.findings || []).map((x) => [x.key, x]));
+      const old = (b.items || []).filter((x) => (b.old_manual || []).includes(x.id));
+      bk = `<div class="card"><div class="head"><b>${this.t("dkBackups")}</b><button class="soft right" data-act="dkBackupSettings">${this.t("dkSettings")}</button></div>
+        <p class="muted small">${esc(b.count ? this.t("dkBkSummary", { n: b.count, b: this.bytes(b.local_bytes) }) : this.t("dkBkNone"))}</p>
+        ${f.only_here ? `<div class="hrow warn"><ha-icon icon="mdi:alert"></ha-icon><span class="grow">${esc(this.t("dkOnlyHere"))}</span></div>` : ""}
+        ${f.keep_all ? `<div class="hrow info"><ha-icon icon="mdi:information-outline"></ha-icon><span class="grow">${esc(this.t("dkKeepAll", { n: f.keep_all.n, b: this.bytes(f.keep_all.bytes) }))}</span><button class="soft" data-act="dkKeep">${this.t("dkKeep3")}</button></div>` : ""}
+        ${old.length ? `<p class="small">${esc(this.t("dkOldManual"))}</p>${old.map((x) => `<div class="drow"><span class="grow">${esc(x.name)} <span class="muted small">${esc(date(x.date))}</span></span><span class="nowrap">${this.bytes(x.bytes)}</span><button class="soft" data-act="dkDelete" data-id="${esc(x.id)}" data-name="${esc(x.name)}" data-date="${esc(date(x.date))}">${this.t("dkDelete")}</button></div>`).join("")}` : ""}</div>`;
+    }
+    const junk = k.junk || [];
+    const removable = junk.filter((j) => j.removable);
+    const jk = `<div class="card"><div class="head"><b>${this.t("dkJunk")}</b></div>
+      ${junk.length ? junk.map((j) => `<div class="drow"><div class="grow"><div>${esc(this.t(`dkJunkKind.${j.kind}`))}</div><div class="small muted">${esc(this.t("dkFiles", { n: j.count }))}</div></div><span class="nowrap">${this.bytes(j.bytes)}</span></div>`).join("") : `<p class="muted small">${this.t("dkJunkNone")}</p>`}
+      ${removable.length ? `<div class="row"><button class="primary" data-act="dkClear" ${this.diskBusy ? "disabled" : ""}>${this.t("dkClear")} · ${this.bytes(removable.reduce((n, j) => n + j.bytes, 0))}</button></div>` : ""}</div>`;
+    return `${grow}${top}${appsCard}${bk}${jk}
+      <button class="link center-link" data-act="dkFresh"><ha-icon icon="mdi:refresh"></ha-icon> ${this.t("dkFresh")}</button>`;
+  }
+
+  diskLoad(fresh = false) {
+    this.diskLoading = true;
+    this.diskError = "";
+    this.ws("disk", { fresh }).then((r) => (this.disk = r)).catch((e) => (this.diskError = this.t("error", { e: e.message || e })))
+      .finally(() => { this.diskLoading = false; this.render(); });
+  }
+
+  diskAction(data, done) {
+    this.diskBusy = true;
+    this.render();
+    this.ws("disk_action", data).then((r) => { this.snack = { text: done(r) }; this.disk = null; this.diskLoad(true); })
+      .catch((e) => (this.message = this.t("error", { e: e.message || e }))).finally(() => { this.diskBusy = false; this.render(); });
+  }
+
   settingsTab() {
     const s = this.settings;
     const toggle = (key, label) => `<label class="trow"><span class="grow">${label}</span><input type="checkbox" class="switch" data-setting="${key}" ${s[key] ? "checked" : ""}></label>`;
@@ -1957,7 +2129,7 @@ class DatabaseDoctorPanel extends HTMLElement {
     const yaml = `recorder:\n  exclude:\n    entities:\n${exclude.map((e) => `      - ${e}`).join("\n")}`;
     return `${this.ratesSection()}
       <div class="card"><div class="head"><h2>${this.t("retention")}</h2>${this.help("trim")}</div><p class="muted small">${this.t("retentionIntro")}</p>${groups.map(keep).join("")}</div>
-      <div class="card"><h2>${this.t("notifications")}</h2>${toggle("auto_new", this.t("autoNew"))}${toggle("notify_energy", this.t("notifyEnergy"))}${toggle("weekly_report", this.t("weekly"))}</div>
+      <div class="card"><h2>${this.t("notifications")}</h2>${toggle("auto_new", this.t("autoNew"))}${toggle("notify_energy", this.t("notifyEnergy"))}${toggle("notify_disk", this.t("notifyDisk"))}${toggle("weekly_report", this.t("weekly"))}</div>
       <div class="card"><h2>${this.t("stopList")}</h2>
         ${exclude.length ? `<p class="muted small">${this.t("stopListIntro")}</p><pre>${esc(yaml)}</pre>
           <div class="row"><button class="soft" data-act="copyYaml">${this.t(this.copied ? "copied" : "copy")}</button></div>
@@ -2031,11 +2203,11 @@ class DatabaseDoctorPanel extends HTMLElement {
     else if (this.view === "done") body = this.doneView();
     else if (this.view === "support") body = `<div id="support-slot"></div>`;
     else if (!this.data) body = `<div class="card"><p class="red">${esc(this.message)}</p><button class="primary" data-act="fresh">${this.t("fresh")}</button></div>`;
-    else body = `${this.message ? `<div class="card"><p class="red">${esc(this.message)}</p></div>` : ""}${{ overview: () => this.overviewTab(), energy: () => this.energyTab(), data: () => this.dataTab(), settings: () => this.settingsTab() }[this.tab]()}`;
+    else body = `${this.message ? `<div class="card"><p class="red">${esc(this.message)}</p></div>` : ""}${{ overview: () => this.overviewTab(), energy: () => this.energyTab(), data: () => this.dataTab(), disk: () => this.diskTab(), settings: () => this.settingsTab() }[this.tab]()}`;
     // The badge counts things to look at: each wrong hour, and each group of statistics warnings.
     const vtypes = this.validationGroups();
     const issues = this.data ? this.visibleIssues().length + vtypes.size : 0;
-    const tabBar = tabs && this.data && this.welcomed ? `<nav class="tabs" role="tablist">${["overview", "energy", "data", "settings"].map((t) => `<button role="tab" aria-selected="${this.tab === t}" class="${this.tab === t ? "on" : ""}" data-act="tab" data-tab="${t}">${this.t(`tabs.${t}`)}${t === "energy" && issues ? `<span class="badge">${issues}</span>` : ""}</button>`).join("")}</nav>` : "";
+    const tabBar = tabs && this.data && this.welcomed ? `<nav class="tabs" role="tablist">${["overview", "energy", "data", "disk", "settings"].map((t) => `<button role="tab" aria-selected="${this.tab === t}" class="${this.tab === t ? "on" : ""}" data-act="tab" data-tab="${t}">${this.t(`tabs.${t}`)}${t === "energy" && issues ? `<span class="badge">${issues}</span>` : ""}</button>`).join("")}</nav>` : "";
     const y = this.scrollTop;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
       <div class="top"><div class="toolbar">${customElements.get("ha-menu-button") ? "<ha-menu-button></ha-menu-button>" : ""}
@@ -2341,6 +2513,24 @@ class DatabaseDoctorPanel extends HTMLElement {
       const backup = this.shadowRoot.getElementById("rsBackup")?.checked !== false;
       this.ws("rescue_bring", { source: this.rs.source, backup }).then(() => { this.rs.status = { state: "running", done: 0, total: 0 }; this.rs.scan = null; this.rsPoll(); })
         .catch((e) => (this.rs.error = this.t("error", { e: e.message || e.code || e }))).finally(() => this.render());
+    } else if (a === "dkFresh") {
+      this.disk = null;
+      this.diskLoad(true);
+      this.render();
+    } else if (a === "dkRestart") {
+      if (!window.confirm(this.t("dkRestartAsk", { name: d.name }))) return;
+      this.diskAction({ action: "restart_app", target: d.slug }, () => this.t("dkRestarted", { name: d.name }));
+    } else if (a === "dkKeep") {
+      this.diskAction({ action: "keep_copies", target: "3" }, () => this.t("dkKept"));
+    } else if (a === "dkDelete") {
+      if (!window.confirm(this.t("dkDeleteAsk", { name: d.name, d: d.date }))) return;
+      this.diskAction({ action: "delete_backup", target: d.id }, () => this.t("dkDeleted"));
+    } else if (a === "dkClear") {
+      const kinds = (this.disk?.junk || []).filter((j) => j.removable).map((j) => j.kind);
+      this.diskAction({ action: "clear", kinds }, (r) => this.t("dkCleared", { n: this.bytes(r.freed || 0) }));
+    } else if (a === "dkBackupSettings") {
+      history.pushState(null, "", "/config/backup/settings");
+      window.dispatchEvent(new CustomEvent("location-changed"));
     } else if (a === "purgeNow") {
       this.ws("purge_now").then(() => (this.snack = { text: this.t("purgeStarted") })).catch((e) => (this.message = this.t("error", { e: e.message || e }))).finally(() => this.render());
     } else if (a === "explain") {
@@ -2437,6 +2627,7 @@ pre{margin:0;padding:12px;border-radius:10px;background:var(--secondary-backgrou
 .gicon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
 .gicon.climate{background:var(--ed-blue-bg);color:var(--ed-blue-fg)}.gicon.meters{background:var(--ed-amber-bg);color:var(--ed-amber-fg)}.gicon.sensors{background:var(--ed-green-bg);color:var(--ed-green-fg)}.gicon.signals{background:var(--ed-purple-bg);color:var(--ed-purple-fg)}
 .drow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--divider-color,#eef1f4)}
+.dstack{display:flex;overflow:hidden}.dstack>div{border-radius:0}
 select{height:40px;border-radius:10px;border:1px solid var(--divider-color,#d6dce4);background:var(--card-background-color,#fff);color:var(--primary-text-color);font-family:inherit;font-size:14px;padding:0 8px;max-width:50%}
 .trow{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;border-top:1px solid var(--divider-color,#eef1f4)}
 .switch{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--divider-color,#c4ccd6);position:relative;cursor:pointer;flex:none;margin:0}

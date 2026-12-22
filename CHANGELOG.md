@@ -6,6 +6,12 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.18.0 – 2026-12-22
+- New Disk tab: how full the disk is and what takes the room - Home Assistant, each app, backups and media
+- Growth warnings: when the system or an app has grown a lot in two weeks, with a button to restart that app (it frees what it held on to)
+- Backups: which are only on this machine, keep the newest few and delete old manual ones with one tap
+- Junk: old text-to-speech files and old logs, cleared with one tap
+
 ## 0.17.2 – 2026-12-20
 - Fix: a clean-up could stay "cleaning up" for up to two days. Busy sensors go on writing while the recorder works, so the count never reached the goal. The rows written since the start are now counted in, and a clean-up with no fewer rows for 2 hours is done
 

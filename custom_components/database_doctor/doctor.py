@@ -30,6 +30,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "keep": {},  # entity -> days of history it keeps, every night (from "Keep it like this" after a clean-up)
     "notify_energy": True,  # a notification when new wrong numbers turn up in Energy
     "weekly_report": False,  # a short report on Mondays
+    "notify_disk": True,  # a notification when the disk outside the database suddenly fills (disk.py)
 }
 # Unused entities that write at least this many rows a day are worth trimming.
 BUSY_PER_DAY = 500
@@ -43,6 +44,8 @@ class Doctor:
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.history")
         self.history: list[dict[str, Any]] = []
         self.sizes: dict[str, int] = {}  # date -> database size, for the growth over days
+        self.disk_days: dict[str, Any] = {}  # date -> {"system", "apps"}: the disk outside the database (disk.py)
+        self._disk: tuple[float, dict[str, Any]] | None = None
         self.samples: list[list[float]] = []  # [time, size] every hour for the last week, so the graph starts at once
         self.seen: list[str] = []  # energy issues the user has already been told about
         self.levels: dict[str, str] = {}  # the levels the user chose per group; new devices get them too
@@ -66,6 +69,7 @@ class Doctor:
         self.history = [h for h in data.get("history", []) if h["at"] >= cutoff]
         self.sizes = data.get("sizes", {})
         self.samples = data.get("samples", [])
+        self.disk_days = data.get("disk_days", {})
         # The last picture, so the panel opens at once (also after a restart) and refreshes behind it.
         if cached := data.get("overview"):
             self._cache = (cached.get("at", 0), cached)
@@ -89,7 +93,7 @@ class Doctor:
     def _save(self) -> None:
         self.store.async_delay_save(lambda: {
                 "history": self.history, "sizes": self.sizes, "samples": self.samples, "seen": self.seen[-500:],
-                "levels": self.levels, "settings": self.settings, "overview": self._cache[1] if self._cache else None,
+                "levels": self.levels, "settings": self.settings, "disk_days": self.disk_days, "overview": self._cache[1] if self._cache else None,
             }, 1)
 
     @callback
@@ -173,7 +177,12 @@ class Doctor:
         )
 
     async def _async_watch(self, _now: Any = None) -> None:
-        """Twice a day: tell the user about new wrong numbers in Energy (once per issue)."""
+        """Twice a day: tell the user about new wrong numbers in Energy (once per issue), and a disk that fills."""
+        if self.settings.get("notify_disk", True):
+            try:
+                await self._async_watch_disk()
+            except Exception:  # noqa: BLE001 - a check, never in the way of the Energy watch
+                pass
         if not self.settings["notify_energy"]:
             return
         overview = await self.async_overview(fresh=True)
@@ -192,6 +201,76 @@ class Doctor:
             title="Database-doktor" if da else "Database Doctor",
             notification_id=f"{DOMAIN}_energy",
         )
+
+    async def _async_watch_disk(self) -> None:
+        """Something outside the database grew by gigabytes: said once per thing and week."""
+        found = (await self.async_disk(fresh=True)).get("growth") or []
+        week = time.strftime("%G-%V")
+        new = [g for g in found if f"disk:{g['kind']}:{g.get('slug', '')}:{week}" not in self.seen]
+        if not new:
+            return
+        self.seen += [f"disk:{g['kind']}:{g.get('slug', '')}:{week}" for g in new]
+        self._save()
+        g = max(new, key=lambda x: x["bytes"])
+        gb = f"{g['bytes'] / 1e9:.1f}".replace(".", "," if not self._en() else ".")
+        what = g.get("name") or "System"
+        persistent_notification.async_create(
+            self.hass,
+            (f"{what} fylder {gb} GB mere end for nylig. [Åbn Database-doktor](/database-doctor) og se fanen Disk."
+             if self._da() else f"{what} prend {gb} Go de plus que récemment. [Ouvrir Database Doctor](/database-doctor), onglet Disque."
+             if self._fr() else f"{what} takes {gb} GB more than lately. [Open Database Doctor](/database-doctor) and look at the Disk tab."),
+            title="Database-doktor" if self._da() else "Database Doctor",
+            notification_id=f"{DOMAIN}_disk",
+        )
+
+    async def async_disk(self, fresh: bool = False) -> dict[str, Any]:
+        """The Disk tab: the whole disk (Supervisor), what grew, the backups and junk in the config folder.
+        The Supervisor counts every folder for it, so it is asked at most every 10 minutes."""
+        from . import disk
+
+        if not fresh and self._disk and time.time() - self._disk[0] < 600:
+            return self._disk[1]
+        usage = await disk.async_usage(self.hass)
+        today = time.strftime("%Y-%m-%d")
+        found: list[dict[str, Any]] = []
+        if usage:
+            found = disk.growth(self.disk_days, usage, today)
+            self.disk_days = disk.note(self.disk_days, usage, today)
+            self._save()
+        import shutil
+
+        free = await self.hass.async_add_executor_job(shutil.disk_usage, self.hass.config.config_dir)
+        result = {
+            "usage": usage, "growth": found, "free": free.free, "total": free.total,
+            "database": (self._cache[1].get("size") if self._cache else None),
+            "backups": await disk.async_backups(self.hass),
+            "junk": await self.hass.async_add_executor_job(disk.junk, self.hass.config.config_dir),
+            "at": time.time(),
+        }
+        self._disk = (time.time(), result)
+        return result
+
+    async def async_disk_action(self, action: str, target: str | None = None, kinds: list[str] | None = None) -> dict[str, Any]:
+        from . import disk
+
+        out: dict[str, Any] = {}
+        if action == "restart_app" and target:
+            await disk.async_restart_app(self.hass, target)
+        elif action == "clear":
+            out["freed"] = await disk.async_clear(self.hass, kinds or [])
+        elif action == "keep_copies":
+            await disk.async_keep_copies(self.hass, int(target or disk.MANY_BACKUPS))
+        elif action == "delete_backup" and target:
+            await disk.async_delete_backup(self.hass, target)
+        else:
+            raise ValueError("unknown_action")
+        self.history.append({"id": uuid4().hex, "kind": "disk", "action": action, "at": time.time(), **out})
+        self._save()
+        self._disk = None
+        return out
+
+    def _en(self) -> bool:
+        return not (self._da() or self._fr())
 
     def _cleaning(self, now: float) -> bool:
         """A clean-up or its repack under way: the file is in flux then (a repack writes a whole new copy beside it)."""
